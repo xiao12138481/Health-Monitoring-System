@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>物联网健康监测系统 - 登录</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+    }
+    .login-container {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      background-color: #ffffff;
+    }
+    .login-top-bg {
+      width: 100%;
+      height: 25vh;
+      background-color: #a8d8ff;
+      background-image: url('./picture/background1.webp');
+      background-size: cover;
+      background-repeat: no-repeat;
+      background-position: center center;
+    }
+    .login-card {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 420px;
+      background-color: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+      padding: 32px;
+    }
+    .role-tabs {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 32px;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    .role-tab {
+      flex: 1;
+      text-align: center;
+      padding: 12px 0;
+      font-size: 18px;
+      font-weight: 500;
+      color: #666666;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.3s;
+    }
+    .role-tab.active {
+      color: #1677ff;
+    }
+    .role-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background-color: #1677ff;
+    }
+    .role-divider {
+      color: #d9d9d9;
+      line-height: 44px;
+      font-size: 18px;
+    }
+    .input-group {
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .input-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 20px;
+      color: #999999;
+    }
+    .input-field {
+      width: 100%;
+      height: 48px;
+      padding: 0 16px 0 48px;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #1677ff;
+      box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.1);
+    }
+    .password-toggle {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: #999999;
+      cursor: pointer;
+      transition: color 0.3s;
+    }
+    .password-toggle:hover {
+      color: #666666;
+    }
+    .login-btn {
+      width: 100%;
+      height: 48px;
+      background-color: #1677ff;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-top: 8px;
+    }
+    .login-btn:hover {
+      background-color: #4096ff;
+    }
+    .login-btn:active {
+      transform: scale(0.98);
+    }
+    .login-footer {
+      display: flex;
+      justify-content: center;
+      gap: 60px;
+      margin-top: 24px;
+    }
+    .footer-link {
+      color: #333333;
+      font-size: 16px;
+      text-decoration: underline;
+      cursor: pointer;
+      transition: color 0.3s;
+    }
+    .footer-link:hover {
+      color: #1677ff;
+    }
+    .mask {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+    }
+    .register-modal {
+      width: 400px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    }
+    .modal-title {
+      font-size: 20px;
+      text-align: center;
+      margin-bottom: 24px;
+      color: #333;
+    }
+    .modal-close {
+      text-align: right;
+      margin-bottom: 10px;
+    }
+    .close-btn {
+      border: none;
+      background: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="login-container">
+    <div class="login-top-bg"></div>
+    <div class="login-card">
+      <div class="role-tabs">
+        <div class="role-tab" :class="{active: !isAdmin}" @click="isAdmin = false">用户</div>
+        <span class="role-divider">|</span>
+        <div class="role-tab" :class="{active: isAdmin}" @click="isAdmin = true">管理员</div>
+      </div>
+
+      <div class="input-group">
+        <span class="input-icon">👤</span>
+        <input 
+          type="text" 
+          class="input-field" 
+          placeholder="账号"
+          v-model="loginForm.username"
+        >
+      </div>
+
+      <div class="input-group">
+        <span class="input-icon">🔒</span>
+        <input 
+          :type="showPassword ? 'text' : 'password'" 
+          class="input-field" 
+          placeholder="密码"
+          v-model="loginForm.password"
+        >
+        <button class="password-toggle" @click="togglePasswordVisibility">
+          {{ showPassword ? '🙈' : '👁️' }}
+        </button>
+      </div>
+
+      <button class="login-btn" @click="handleLogin">
+        {{ isAdmin ? '管理员登录' : '用户登录' }}
+      </button>
+
+      <div class="login-footer">
+        <span class="footer-link" @click="handleLoginLink">用户登录</span>
+        <span class="footer-link" @click="handleRegisterLink">用户注册</span>
+      </div>
+    </div>
+
+    <div class="mask" v-if="showRegisterModal">
+      <div class="register-modal">
+        <div class="modal-close">
+          <button class="close-btn" @click="closeRegisterModal">×</button>
+        </div>
+        <h3 class="modal-title">用户注册</h3>
+        <div class="input-group">
+          <span class="input-icon">👤</span>
+          <input 
+            type="text" 
+            class="input-field" 
+            placeholder="请输入注册账号"
+            v-model="regForm.username"
+          >
+        </div>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input 
+            :type="showPassword ? 'text' : 'password'" 
+            class="input-field" 
+            placeholder="请输入注册密码"
+            v-model="regForm.password"
+          >
+        </div>
+        <button class="login-btn" @click="submitRegister">立即注册</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue
+    createApp({
+      data() {
+        return {
+          isAdmin: false, 
+          loginForm: {
+            username: '',
+            password: ''
+          },
+          showPassword: false,
+          showRegisterModal: false, 
+          regForm: {
+            username: '',
+            password: ''
+          },
+          baseUrl: 'http://10.34.54.218:5001'// 业务接口地址
+        }
+      },
+      methods: {
+        togglePasswordVisibility() {
+          this.showPassword = !this.showPassword
+        },
+
+        // 重构登录逻辑：区分用户/管理员登录
+        handleLogin() {
+          const { username, password } = this.loginForm
+          // 通用非空校验
+          if (!username || !password) {
+            alert('账号和密码不能为空！')
+            return
+          }
+
+          // 管理员登录逻辑
+          if (this.isAdmin) {
+            this.handleAdminLogin(username, password)
+          } else {
+            // 普通用户登录逻辑（保留原有）
+            this.handleUserLogin(username, password)
+          }
+        },
+
+        // 管理员登录 - 对接后端接口
+        handleAdminLogin(username, password) {
+          axios.post(`${this.baseUrl}/admin/login`, {
+            username: username,
+            password: password
+          }).then(res => {
+            const result = res.data
+            if (result.status === 'success') {
+              alert('管理员登录成功！')
+              // 保存管理员Token和ID到本地存储
+              localStorage.setItem('admin_token', result.data.token)
+              localStorage.setItem('admin_id', result.data.admin_id)
+              // 跳转到管理员后台页面（需替换为实际的管理员页面路径）
+              window.location.href = 'manager.html'
+            } else {
+              alert(result.message)
+            }
+          }).catch(err => {
+            if (err.response) {
+              const result = err.response.data
+              alert(result.message || '管理员登录失败，请检查账号密码')
+            } else if (err.request) {
+              alert('连接服务器失败，请检查后端服务是否正常启动！')
+            } else {
+              alert('请求出错：' + err.message)
+            }
+            console.error(err)
+          })
+        },
+
+        // 普通用户登录 - 原有逻辑抽离
+        handleUserLogin(username, password) {
+          axios.post(`${this.baseUrl}/login`, {
+            username: username,
+            password: password
+          }).then(res => {
+            const result = res.data
+            if (result.status === 'success') {
+              alert('登录成功！')
+              localStorage.setItem('health_token', result.data.token)
+              localStorage.setItem('health_user_id', result.data.user_id)
+              window.location.href = 'health.html'
+            } else {
+              alert(result.message)
+            }
+          }).catch(err => {
+            if (err.response) {
+              const result = err.response.data
+              alert(result.message || '登录失败，请检查账号密码')
+            } else if (err.request) {
+              alert('连接服务器失败，请检查后端服务是否正常启动！')
+            } else {
+              alert('请求出错：' + err.message)
+            }
+            console.error(err)
+          })
+        },
+
+        handleLoginLink() {
+          alert('请点击上方蓝色登录按钮完成登录')
+        },
+
+        handleRegisterLink() {
+          this.showRegisterModal = true
+          this.regForm = { username: '', password: '' }
+        },
+
+        closeRegisterModal() {
+          this.showRegisterModal = false
+          this.regForm = { username: '', password: '' }
+        },
+
+        submitRegister() {
+          const { username, password } = this.regForm
+          if (!username || !password) {
+            alert('账号和密码不能为空！')
+            return
+          }
+          if (username.length < 4) {
+            alert('账号长度不能少于4位！')
+            return
+          }
+          if (password.length < 4) {
+            alert('密码长度不能少于4位！')
+            return
+          }
+
+          axios.post(`${this.baseUrl}/register`, {
+            username: username,
+            password: password
+          }).then(res => {
+            const result = res.data
+            if (result.status === 'success') {
+              alert('注册成功！请返回登录')
+              this.closeRegisterModal()
+              this.loginForm.username = username
+            } else {
+              alert(result.message)
+            }
+          }).catch(err => {
+            alert('连接服务器失败，请检查后端服务是否正常启动！')
+            console.error(err)
+          })
+        }
+      }
+    }).mount('#app')
+  </script>
+</body>
+</html>

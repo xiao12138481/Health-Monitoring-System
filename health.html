@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>物联网健康监测系统 - 健康监测</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+    body {
+      background-color: #f0f0f0;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 4px;
+      font-size: 16px;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      opacity: 0.9;
+    }
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* 侧边栏样式（已适配底部按钮） */
+    .sidebar {
+      width: 220px;
+      background-color: #fff;
+      border-right: 1px solid #eee;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .avatar {
+      width: 60px;
+      height: 60px;
+      margin: 30px auto;
+      border-radius: 50%;
+      background-color: #333;
+      overflow: hidden;
+    }
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .nav-list {
+      flex: 1;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 20px;
+      color: #333;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-item.active {
+      background-color: #e6f7ff;
+      color: #1890ff;
+      border-right: 2px solid #1890ff;
+    }
+    .nav-item i {
+      margin-right: 10px;
+    }
+
+    /* 侧边栏底部按钮容器 */
+    .sidebar-footer {
+      margin-top: auto;
+      border-top: 1px solid #eee;
+      padding: 10px 0;
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 0 30px;
+      background-color: #d3d3d3;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-reserved-space {
+      height: auto;
+      width: 100%;
+      background-color: #fff;
+      border-bottom: 1px dashed #999;
+      padding: 15px 20px;
+      overflow-y: auto;
+    }
+    .set-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 12px;
+    }
+    .threshold-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 24px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .threshold-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .threshold-label {
+      font-size: 14px;
+      color: #444;
+      width: 60px;
+    }
+    .threshold-input {
+      width: 70px;
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+      text-align: center;
+    }
+    .threshold-input:focus {
+      outline: none;
+      border-color: #1890ff;
+    }
+    .btn-box {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .btn-save {
+      height: 34px;
+      padding: 0 24px;
+      background-color: #1890ff;
+      color: #fff;
+      font-size: 14px;
+      border-radius: 4px;
+    }
+    .tip-text {
+      font-size: 13px;
+      color: #666;
+      margin-left: 10px;
+    }
+    .content-container {
+      flex: 1;
+      padding: 30px 0;
+      overflow-y: auto;
+    }
+    .page-title {
+      font-size: 24px;
+      margin-bottom: 30px;
+      color: #333;
+    }
+    .health-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      justify-content: center;
+    }
+    .health-card {
+      width: 45%;
+      min-width: 300px;
+      height: 200px;
+      background-color: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    .health-card:hover {
+      transform: scale(1.08);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+      background-color: rgba(255, 255, 255, 0.95);
+    }
+    .card-img-container {
+      width: 40%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      opacity: 0.8;
+      transition: all 0.3s ease;
+    }
+    .health-card:hover .card-img {
+      opacity: 1;
+    }
+    .card-data {
+      width: 60%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .card-title {
+      font-size: 22px;
+      margin-bottom: 15px;
+      color: #333;
+    }
+    .card-value {
+      font-size: 28px;
+      font-weight: bold;
+      color: #1890ff;
+    }
+    .card-value.abnormal {
+      color: #ff4d4f;
+    }
+    .card-unit {
+      font-size: 16px;
+      color: #666;
+      margin-top: 5px;
+    }
+    .chart-container {
+      width: 100%;
+      height: 500px;
+      background-color: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 0 auto;
+      min-height: 500px;
+    }
+    .table-container {
+      width: 100%;
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      overflow: auto;
+      min-height: 500px;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+    }
+    .history-table th, .history-table td {
+      border: 1px solid #eee;
+      padding: 10px;
+    }
+    .history-table thead {
+      background: #f5f7fa;
+    }
+    .pagination-wrap {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+    }
+    .pagination-wrap button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .chat-container {
+      width: 60%;
+      min-width: 400px;
+      height: 450px;
+      background-color: #fff;
+      border: 1px solid #eee;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      margin: 0 auto;
+    }
+    .message-list {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .message-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .message-list::-webkit-scrollbar-thumb {
+      background: #ccc;
+      border-radius: 2px;
+    }
+    .message-item {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 16px;
+      gap: 8px;
+    }
+    .user-message {
+      justify-content: flex-start;
+    }
+    .ai-message {
+      justify-content: flex-end;
+      flex-direction: row-reverse;
+    }
+    .message-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .message-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .message-bubble {
+      max-width: 70%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+    .user-message .message-bubble {
+      background-color: #e8e8e8;
+      color: #333;
+      border-bottom-left-radius: 4px;
+    }
+    .ai-message .message-bubble {
+      background-color: #f0f7ff;
+      border: 1px solid #e6f0ff;
+      border-bottom-right-radius: 4px;
+    }
+    .text-normal { color: #00b42a; }
+    .text-warning { color: #ff7d00; }
+    .text-danger { color: #f53f3f; }
+    .chat-footer {
+      padding: 12px 16px;
+      border-top: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-generate {
+      padding: 8px 20px;
+      background-color: #1890ff;
+      color: #fff;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-action {
+      padding: 6px 12px;
+      background-color: #f0f0f0;
+      color: #333;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .btn-action:hover {
+      background-color: #e0e0e0;
+    }
+    .modal-mask {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .modal-box {
+      width: 360px;
+      background: #fff;
+      border-radius: 8px;
+      padding:  24px;
+      text-align: center;
+    }
+    .modal-title {
+      font-size: 18px;
+      color: #f53f3f;
+      margin-bottom: 16px;
+      font-weight: bold;
+    }
+    .modal-desc {
+      font-size: 15px;
+      color: #666;
+      margin-bottom: 20px;
+    }
+    .modal-close {
+      padding: 8px 24px;
+      background: #1890ff;
+      color: #fff;
+      border-radius: 4px;
+    }
+    .reset-btn {
+      height: 34px;
+      padding: 0 24px;
+      background-color: #f5f7fa;
+      color: #333;
+      border: 1px solid #dcdcdc;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .reset-btn:hover {
+      background-color: #e8ebf0;
+    }
+    .reset-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 修改密码弹窗样式 */
+    .pwd-modal {
+      width: 400px;
+    }
+    .pwd-modal .input-group {
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .pwd-modal .input-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      color: #999;
+    }
+    .pwd-modal .input-field {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px 0 40px;
+      border: 1px solid #e8e8e8;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .pwd-modal .input-field:focus {
+      outline: none;
+      border-color: #1890ff;
+    }
+    .modal-btn-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .btn-cancel {
+      flex: 1;
+      height: 40px;
+      background-color: #f0f0f0;
+      color: #333;
+    }
+    .btn-confirm {
+      flex: 1;
+      height: 40px;
+      background-color: #1890ff;
+      color: #fff;
+    }
+    .view-mode-selector {
+      margin-bottom: 16px;
+    }
+    .view-mode-selector label {
+      font-size: 15px;
+      margin-right: 10px;
+    }
+    .view-mode-selector select {
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="container">
+    <aside class="sidebar">
+      <div class="avatar">
+        <img src="https://tse3-mm.cn.bing.net/th/id/OIP-C.BOcdkJQUZD7Moggzpdcx4QHaHa?w=209&h=209&c=7&r=0&o=7&dpr=1.5&pid=1.7&rm=3" alt="用户头像">
+      </div>
+      <div class="nav-list">
+        <div class="nav-item" :class="{active: page === 'health'}" @click="page = 'health'">
+          <i>🕒</i> 健康监测
+        </div>
+        <div class="nav-item" :class="{active: page === 'history'}" @click="goToHistoryPage">
+          <i>📶</i> 历史数据
+        </div>
+        <div class="nav-item" :class="{active: page === 'advice'}" @click="page = 'advice'">
+          <i>💬</i> 智能建议
+        </div>
+      </div>
+
+      <!-- 侧边栏底部按钮：修改密码 + 退出登录 -->
+      <div class="sidebar-footer">
+        <div class="nav-item" @click="openPwdModal">
+          <i>🔐</i> 修改个人密码
+        </div>
+        <div class="nav-item" @click="handleLogout">
+          <i>🚪</i> 退出登录
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="top-reserved-space">
+        <div class="set-title">📊 健康指标阈值设置（自定义最大/最小值）</div>
+        <div class="threshold-wrap">
+          <div class="threshold-item">
+            <span class="threshold-label">心率</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.heart.min" placeholder="最小值" step="0.1">
+            <span>~</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.heart.max" placeholder="最大值" step="0.1">
+            <span class="tip-text">次/分</span>
+          </div>
+          <div class="threshold-item">
+            <span class="threshold-label">血氧</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.oxygen.min" placeholder="最小值">
+            <span>~</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.oxygen.max" placeholder="最大值">
+            <span class="tip-text">%</span>
+          </div>
+          <div class="threshold-item">
+            <span class="threshold-label">收缩压</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.systolic.min" placeholder="最小值">
+            <span>~</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.systolic.max" placeholder="最大值">
+            <span class="tip-text">mmHg</span>
+          </div>
+          <div class="threshold-item">
+            <span class="threshold-label">舒张压</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.diastolic.min" placeholder="最小值">
+            <span>~</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.diastolic.max" placeholder="最大值">
+            <span class="tip-text">mmHg</span>
+          </div>
+          <div class="threshold-item">
+            <span class="threshold-label">体温</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.temp.min" placeholder="最小值" step="0.1">
+            <span>~</span>
+            <input type="number" class="threshold-input" v-model.number="thresholds.temp.max" placeholder="最大值" step="0.1">
+            <span class="tip-text">℃</span>
+          </div>
+        </div>
+        <div class="btn-box">
+          <button class="btn-save" @click="saveThresholds">保存设置</button>
+          <button class="reset-btn" @click="resetDefault">恢复默认值</button>
+        </div>
+        <div style="font-size:13px;color:#999;margin-top:10px;">
+          提示：修改数值后点击【保存设置】即可生效，数据超出范围卡片自动标红、建议同步更新
+        </div>
+      </div>
+      <div class="content-container">
+        <div v-if="page === 'health'">
+          <h2 class="page-title">健康监测</h2>
+          <div class="health-cards">
+            <div class="health-card">
+              <div class="card-img-container">
+                <img src="./picture/heart.webp" alt="心率图标" class="card-img">
+              </div>
+              <div class="card-data">
+                <div class="card-title">心率</div>
+                <div class="card-value" :class="{abnormal: heartRate < thresholds.heart.min || heartRate > thresholds.heart.max}">
+                  {{ heartRate }}
+                </div>
+                <div class="card-unit">次/分</div>
+              </div>
+            </div>
+            <div class="health-card">
+              <div class="card-img-container">
+                <img src="./picture/oxygen.webp" alt="血氧图标" class="card-img">
+              </div>
+              <div class="card-data">
+                <div class="card-title">血氧</div>
+                <div class="card-value" :class="{abnormal: oxygen < thresholds.oxygen.min || oxygen > thresholds.oxygen.max}">
+                  {{ oxygen }}
+                </div>
+                <div class="card-unit">%</div>
+              </div>
+            </div>
+            <div class="health-card">
+              <div class="card-img-container">
+                <img src="./picture/pressure.webp" alt="血压图标" class="card-img">
+              </div>
+              <div class="card-data">
+                <div class="card-title">血压</div>
+                <div class="card-value" 
+                  :class="{
+                    abnormal: bloodPressure.systolic < thresholds.systolic.min || bloodPressure.systolic > thresholds.systolic.max 
+                    || bloodPressure.diastolic < thresholds.diastolic.min || bloodPressure.diastolic > thresholds.diastolic.max
+                  }">
+                  {{ bloodPressure.systolic }}/{{ bloodPressure.diastolic }}
+                </div>
+                <div class="card-unit">mmHg</div>
+              </div>
+            </div>
+            <div class="health-card">
+              <div class="card-img-container">
+                <img src="./picture/tem.webp" alt="体温图标" class="card-img">
+              </div>
+              <div class="card-data">
+                <div class="card-title">体温</div>
+                <div class="card-value" :class="{abnormal: temp < thresholds.temp.min || temp > thresholds.temp.max}">
+                  {{ temp }}
+                </div>
+                <div class="card-unit">℃</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-if="page === 'history'">
+          <h2 class="page-title">历史数据</h2>
+          <!-- 新增：视图切换下拉框 -->
+          <div class="view-mode-selector">
+            <label>查看方式：</label>
+            <select v-model="viewMode" @change="onViewModeChange">
+              <option value="chart">健康指标曲线图</option>
+              <option value="table">健康指标历史数据</option>
+            </select>
+          </div>
+
+          <!-- 图表视图（默认显示） -->
+          <div class="chart-container" id="healthChart" v-if="viewMode === 'chart'"></div>
+
+          <!-- 表格视图（下拉切换后显示） -->
+          <div class="table-container" v-if="viewMode === 'table'">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>心率(次/分)</th>
+                  <th>血氧(%)</th>
+                  <th>收缩压(mmHg)</th>
+                  <th>舒张压(mmHg)</th>
+                  <th>体温(℃)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(item, index) in historyTableData" :key="index">
+                  <td>{{ item.create_time }}</td>
+                  <td>{{ item.heart_rate }}</td>
+                  <td>{{ item.oxygen }}</td>
+                  <td>{{ item.systolic }}</td>
+                  <td>{{ item.diastolic }}</td>
+                  <td>{{ item.temp }}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- 分页控件 -->
+            <div class="pagination-wrap">
+              <button @click="prevPage" :disabled="tablePage === 1">上一页</button>
+              <span>第 {{ tablePage }} 页 / 共 {{ totalPages }} 页</span>
+              <button @click="nextPage" :disabled="tablePage >= totalPages">下一页</button>
+            </div>
+          </div>
+        </div>
+        <div v-if="page === 'advice'">
+          <h2 class="page-title">智能健康建议</h2>
+          <div class="chat-container">
+            <div class="message-list" ref="messageList">
+              <div class="message-item" :class="{'user-message': msg.type === 'user', 'ai-message': msg.type === 'ai'}" 
+                   v-for="(msg, index) in messages" :key="index">
+                <div class="message-avatar" v-if="msg.type === 'user'">
+                  <img src="https://tse3-mm.cn.bing.net/th/id/OIP-C.BOcdkJQUZD7Moggzpdcx4QHaHa?w=209&h=209&c=7&r=0&o=7&dpr=1.5&pid=1.7&rm=3" alt="用户头像">
+                </div>
+                <div class="message-bubble" :class="msg.class">
+                  {{ msg.content }}
+                </div>
+                <div class="message-avatar" v-if="msg.type === 'ai'">
+                  <img src="https://tse3-mm.cn.bing.net/th/id/OIP-C.LS8bfuZYN1y92MnIpJm1GwAAAA?w=190&h=190&c=7&r=0&o=7&dpr=1.5&pid=1.7&rm=3" alt="AI头像">
+                </div>
+              </div>
+            </div>
+            <div class="chat-footer">
+              <button class="btn-generate" @click="generateChatAdvice">生成健康建议</button>
+              <div class="btn-group">
+                <button class="btn-action" @click="refreshChat">清空对话</button>
+                <button class="btn-action" @click="copyLastAdvice">复制建议</button>
+              </div>
+            </div>
+          </div>
+          <div class="modal-mask" v-if="showModal" @click.self="closeModal">
+            <div class="modal-box">
+              <div class="modal-title">⚠️ 健康异常警示</div>
+              <div class="modal-desc">{{ modalText }}</div>
+              <button class="modal-close" @click="closeModal">我已知晓</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 修改密码弹窗 -->
+    <div class="modal-mask" v-if="showPwdModal" @click.self="closePwdModal">
+      <div class="modal-box pwd-modal">
+        <div class="modal-title">修改个人密码</div>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input type="password" class="input-field" placeholder="请输入原密码" v-model="pwdForm.oldPwd">
+        </div>
+        <div class="input-group">
+          <span class="input-icon">🔑</span>
+          <input type="password" class="input-field" placeholder="请输入新密码（不少于4位）" v-model="pwdForm.newPwd">
+        </div>
+        <div class="input-group">
+          <span class="input-icon">🔑</span>
+          <input type="password" class="input-field" placeholder="请再次输入新密码" v-model="pwdForm.confirmPwd">
+        </div>
+        <div class="modal-btn-group">
+          <button class="btn-cancel" @click="closePwdModal">取消</button>
+          <button class="btn-confirm" @click="submitPwdChange">确认修改</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue
+    createApp({
+      data() {
+        return {
+          baseUrl: 'http://10.34.54.218:5001',// 业务数据服务
+          simulateUrl: 'http://10.34.54.218:5000',  // 模拟数据服务
+          token: '',
+          page: 'health',
+          heartRate: 80,
+          oxygen: 98,
+          bloodPressure: { systolic: 120, diastolic: 80 },
+          temp: 36.5,
+          smartAdvice: "系统正在分析您的健康数据...",
+          thresholds: {
+            heart: { min: 60, max: 100 },
+            oxygen: { min: 90, max: 100 },
+            systolic: { min: 90, max: 140 },
+            diastolic: { min: 60, max: 90 },
+            temp: { min: 36.0, max: 37.5 }
+          },
+          messages: [],
+          adviceClass: "",
+          showModal: false,
+          modalText: "",
+          chartInstance: null,
+          timeAxis: [],
+          historyData: {
+            heartRate: [],
+            oxygen: [],
+            systolic: [],
+            diastolic: [],
+            temp: []
+          },
+          dataTimer: null,
+
+          // 修改密码相关变量
+          showPwdModal: false,
+          pwdForm: {
+            oldPwd: '',
+            newPwd: '',
+            confirmPwd: ''
+          },
+
+          // 新增：历史数据视图切换相关变量
+          viewMode: 'chart', // 'chart' | 'table'
+          historyTableData: [],
+          tablePage: 1,
+          tablePageSize: 10,
+          totalRecords: 0,
+          totalPages: 1
+        }
+      },
+      async mounted() {
+        this.token = localStorage.getItem('health_token')
+        if (!this.token) {
+          alert('请先登录！')
+          window.location.href = 'login.html'
+          return
+        }
+
+        // 加载用户自定义阈值（从5001业务服务）
+        await this.loadThresholds()
+
+        try {
+          // 优先从模拟服务加载最新数据（新增逻辑）
+          await this.loadLatestMockData();
+          // 同时拉取历史数据（从5001业务服务）
+          await this.loadLatestDataFromDB();
+        } catch (err) {
+          console.warn("数据加载失败：", err)
+        }
+
+        this.initTimeAxis()
+        this.loadHistoryData()
+
+        // 定时拉取模拟数据 + 提交到数据库（核心修改）
+        this.dataTimer = setInterval(async () => {
+          await this.fetchMockDataAndSubmit();
+        }, 3000)
+      },
+      unmounted() {
+        if (this.dataTimer) clearInterval(this.dataTimer)
+        if (this.chartInstance) this.chartInstance.dispose()
+      },
+      methods: {
+        getHeaders() {
+          return {
+            'Authorization': `Bearer ${this.token}`,
+            'Content-Type': 'application/json'
+          }
+        },
+
+        // ========== 新增：从模拟服务(5000)拉取数据 ==========
+        async loadLatestMockData() {
+          try {
+            const res = await axios.get(`${this.simulateUrl}/mock/latest-health-data`);
+            const resData = res.data;
+            if (resData.status === 'success' && resData.data) {
+              const data = resData.data;
+              this.heartRate = data.heart_rate;
+              this.oxygen = data.oxygen;
+              this.bloodPressure.systolic = data.systolic;
+              this.bloodPressure.diastolic = data.diastolic;
+              this.temp = data.temp;
+            }
+          } catch (err) {
+            console.error("模拟数据接口报错：", err);
+          }
+        },
+
+        // ========== 新增：从业务服务(5001)拉取数据库中的最新数据 ==========
+        async loadLatestDataFromDB() {
+          try {
+            const res = await axios.get(`${this.baseUrl}/latest-health-data`, {
+              headers: this.getHeaders()
+            });
+            const resData = res.data;
+            if (resData.status === 'success' && resData.data) {
+              const data = resData.data;
+              this.heartRate = data.heart_rate || this.heartRate;
+              this.oxygen = data.oxygen || this.oxygen;
+              this.bloodPressure.systolic = data.systolic || this.bloodPressure.systolic;
+              this.bloodPressure.diastolic = data.diastolic || this.bloodPressure.diastolic;
+              this.temp = data.temp || this.temp;
+            }
+          } catch (err) {
+            console.error("数据库最新数据接口报错：", err);
+          }
+        },
+
+        // ========== 核心新增：拉取模拟数据并提交到数据库 ==========
+        async fetchMockDataAndSubmit() {
+          try {
+            // 1. 从模拟服务拉取最新数据
+            const mockRes = await axios.get(`${this.simulateUrl}/mock/latest-health-data`);
+            const mockData = mockRes.data;
+            if (mockData.status !== 'success' || !mockData.data) return;
+
+            const healthData = mockData.data;
+            // 更新前端展示
+            this.heartRate = healthData.heart_rate;
+            this.oxygen = healthData.oxygen;
+            this.bloodPressure.systolic = healthData.systolic;
+            this.bloodPressure.diastolic = healthData.diastolic;
+            this.temp = healthData.temp;
+
+            // 2. 提交模拟数据到业务服务（入库）
+            // 方式1：直接调用5001的submit-health-data
+            await axios.post(`${this.baseUrl}/submit-health-data`, {
+              heart_rate: healthData.heart_rate,
+              oxygen: healthData.oxygen,
+              systolic: healthData.systolic,
+              diastolic: healthData.diastolic,
+              temp: healthData.temp
+            }, { headers: this.getHeaders() });
+
+            // 方式2（备选）：调用5000的转发接口（如果需要5000做中转）
+            // await axios.post(`${this.simulateUrl}/mock/submit-health-data`, {}, {
+            //   headers: this.getHeaders()
+            // });
+
+            // 3. 更新图表数据
+            this.updateHistoryData(healthData);
+          } catch (err) {
+            console.error("拉取模拟数据并提交失败：", err);
+            this.handleRequestError(err);
+          }
+        },
+
+        // ========== 辅助：更新图表历史数据 ==========
+        updateHistoryData(newData) {
+          // 移除最早的一条数据，保持时间轴长度
+          this.historyData.heartRate.shift();
+          this.historyData.oxygen.shift();
+          this.historyData.systolic.shift();
+          this.historyData.diastolic.shift();
+          this.historyData.temp.shift();
+
+          // 添加新数据
+          this.historyData.heartRate.push(newData.heart_rate);
+          this.historyData.oxygen.push(newData.oxygen);
+          this.historyData.systolic.push(newData.systolic);
+          this.historyData.diastolic.push(newData.diastolic);
+          this.historyData.temp.push(newData.temp);
+
+          // 更新时间轴
+          const now = new Date();
+          const hh = now.getHours().toString().padStart(2, '0');
+          const mm = now.getMinutes().toString().padStart(2, '0');
+          const ss = now.getSeconds().toString().padStart(2, '0');
+          this.timeAxis.shift();
+          this.timeAxis.push(`${hh}:${mm}:${ss}`);
+
+          this.updateChart();
+        },
+
+        initTimeAxis() {
+          const now = new Date()
+          for (let i = 9; i >= 0; i--) {
+            const time = new Date(now - i * 3000)
+            const hh = time.getHours().toString().padStart(2, '0')
+            const mm = time.getMinutes().toString().padStart(2, '0')
+            const ss = time.getSeconds().toString().padStart(2, '0')
+            this.timeAxis.push(`${hh}:${mm}:${ss}`)
+          }
+        },
+
+        async loadThresholds() {
+          try {
+            console.log("开始请求用户阈值接口...")
+            const res = await axios.get(`${this.baseUrl}/threshold`, {
+              headers: this.getHeaders()
+            })
+            const resData = res.data
+            console.log("阈值接口返回原始数据：", resData)
+
+            if (resData.status === 'success') {
+              const userThreshold = resData.data
+              if (userThreshold && Object.keys(userThreshold).length > 0) {
+                this.thresholds = {
+                  heart: { min: userThreshold.heart_min, max: userThreshold.heart_max },
+                  oxygen: { min: userThreshold.oxygen_min, max: userThreshold.oxygen_max },
+                  systolic: { min: userThreshold.systolic_min, max: userThreshold.systolic_max },
+                  diastolic: { min: userThreshold.diastolic_min, max: userThreshold.diastolic_max },
+                  temp: { min: userThreshold.temp_min, max: userThreshold.temp_max }
+                }
+                console.log("✅ 检测到用户自定义阈值，已加载数据库配置", this.thresholds)
+              } else {
+                this.thresholds = {
+                  heart: { min: 60, max: 100 },
+                  oxygen: { min: 90, max: 100 },
+                  systolic: { min: 90, max: 140 },
+                  diastolic: { min: 60, max: 90 },
+                  temp: { min: 36.0, max: 37.5 }
+                }
+                console.log("ℹ️ 当前用户暂无自定义阈值，使用管理员配置的全局默认值", this.thresholds)
+              }
+            } else {
+              alert(resData.message || "加载阈值接口返回异常")
+            }
+          } catch (err) {
+            console.error("阈值接口请求失败：", err)
+            if (err.response?.status === 401) {
+              alert('登录已过期，请重新登录！')
+              localStorage.removeItem('health_token')
+              window.location.href = 'login.html'
+            } else {
+              alert("加载阈值失败：" + (err.response?.data?.message || err.message))
+            }
+          }
+        },
+
+        saveThresholds() {
+          const t = this.thresholds
+          let flag = true
+          if (t.heart.min > t.heart.max) flag = false
+          if (t.oxygen.min > t.oxygen.max) flag = false
+          if (t.systolic.min > t.systolic.max) flag = false
+          if (t.diastolic.min > t.diastolic.max) flag = false
+          if (t.temp.min > t.temp.max) flag = false
+
+          if (!flag) {
+            alert('设置失败：最小值不能大于最大值，请重新输入！')
+            return
+          }
+
+          console.log("提交保存的阈值数据：", t)
+          axios.post(`${this.baseUrl}/update-threshold`, {
+            heart_min: t.heart.min,
+            heart_max: t.heart.max,
+            oxygen_min: t.oxygen.min,
+            oxygen_max: t.oxygen.max,
+            systolic_min: t.systolic.min,
+            systolic_max: t.systolic.max,
+            diastolic_min: t.diastolic.min,
+            diastolic_max: t.diastolic.max,
+            temp_min: t.temp.min,
+            temp_max: t.temp.max
+          }, {
+            headers: this.getHeaders()
+          })
+          .then(async (res) => {
+            const resData = res.data
+            console.log("保存接口返回：", resData)
+            if (resData.status === 'success') {
+              alert('✅ 阈值设置保存成功，已立即生效！')
+              await this.loadThresholds()
+            } else {
+              alert(resData.message)
+            }
+          })
+          .catch(err => {
+            console.error("保存阈值接口报错：", err)
+            this.handleRequestError(err)
+          })
+        },
+
+        async resetDefault() {
+          if (!confirm('确定要恢复为管理员配置的系统默认阈值吗？当前自定义设置将被覆盖！')) {
+            return;
+          }
+
+          try {
+            const res = await axios.post(`${this.baseUrl}/reset-threshold`, {}, {
+              headers: this.getHeaders()
+            })
+
+            const result = res.data;
+            if (result.status === 'success') {
+              alert('✅ 已成功恢复为管理员配置的系统默认阈值！');
+              await this.loadThresholds();
+            } else {
+              alert(result.message || '恢复默认值失败');
+            }
+          } catch (err) {
+            console.error("恢复默认阈值报错：", err);
+            this.handleRequestError(err);
+          }
+        },
+
+        goToHistoryPage() {
+          this.page = 'history'
+          this.$nextTick(() => {
+            if (this.viewMode === 'chart') {
+              this.initChart()
+            } else {
+              this.loadHistoryTableData()
+            }
+          })
+        },
+
+        onViewModeChange() {
+          if (this.viewMode === 'chart') {
+            this.$nextTick(() => {
+              this.initChart()
+            })
+          } else if (this.viewMode === 'table') {
+            this.tablePage = 1
+            this.loadHistoryTableData()
+          }
+        },
+
+        async loadHistoryTableData() {
+          try {
+            const res = await axios.get(`${this.baseUrl}/health-data?page=${this.tablePage}&page_size=${this.tablePageSize}`, {
+              headers: this.getHeaders()
+            })
+            const resData = res.data
+            if (resData.status === 'success') {
+              this.historyTableData = resData.data.list || []
+              this.totalRecords = resData.data.total || 0
+              this.totalPages = Math.ceil(this.totalRecords / this.tablePageSize) || 1
+            }
+          } catch (err) {
+            console.error("加载历史表格数据失败：", err)
+            alert("加载历史数据失败，请检查后端接口")
+          }
+        },
+
+        prevPage() {
+          if (this.tablePage > 1) {
+            this.tablePage--
+            this.loadHistoryTableData()
+          }
+        },
+        nextPage() {
+          if (this.tablePage < this.totalPages) {
+            this.tablePage++
+            this.loadHistoryTableData()
+          }
+        },
+
+        initChart() {
+          const chartDom = document.getElementById('healthChart')
+          if (!chartDom) return
+          if (this.chartInstance) this.chartInstance.dispose()
+
+          this.chartInstance = echarts.init(chartDom)
+          const option = {
+            title: {
+              text: '健康指标历史趋势（实时更新）',
+              left: 'center',
+              textStyle: { fontSize: 18, fontWeight: 'bold' }
+            },
+            tooltip: {
+              trigger: 'axis',
+              axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985' } },
+              formatter: function (params) {
+                let res = params[0].axisValue
+                params.forEach(item => {
+                  let unit = ''
+                  switch (item.seriesName) {
+                    case '心率': unit = '次/分'; break;
+                    case '血氧': unit = '%'; break;
+                    case '收缩压': case '舒张压': unit = 'mmHg'; break;
+                    case '体温': unit = '℃'; break;
+                  }
+                  res += `<br/>${item.seriesName}：${item.value} ${unit}`
+                })
+                return res
+              }
+            },
+            legend: { data: ['心率', '血氧', '收缩压', '舒张压', '体温'], top: 40, left: 'center' },
+            grid: { left: '5%', right: '15%', bottom: '10%', top: '15%', containLabel: true },
+            xAxis: {
+              type: 'category',
+              data: this.timeAxis,
+              axisLabel: { rotate: 30, fontSize: 12 }
+            },
+            yAxis: [
+              { type: 'value', name: '心率/血压', min: 0, max: 180, position: 'left', axisLine: { lineStyle: { color: '#1890ff' } } },
+              { type: 'value', name: '血氧(%)', min: 90, max: 100, position: 'right', axisLine: { lineStyle: { color: '#52c41a' } } },
+              { type: 'value', name: '体温(℃)', min: 35, max: 38, position: 'right', offset: 60, axisLine: { lineStyle: { color: '#ff4d4f' } } }
+            ],
+            series: [
+              { name: '心率', data: this.historyData.heartRate, type: 'line', color: '#1890ff', smooth: true, yAxisIndex: 0 },
+              { name: '血氧', data: this.historyData.oxygen, type: 'line', color: '#52c41a', smooth: true, yAxisIndex: 1 },
+              { name: '收缩压', data: this.historyData.systolic, type: 'line', color: '#fa8c16', smooth: true, yAxisIndex: 0 },
+              { name: '舒张压', data: this.historyData.diastolic, type: 'line', color: '#722ed1', smooth: true, yAxisIndex: 0 },
+              { name: '体温', data: this.historyData.temp, type: 'line', color: '#ff4d4f', smooth: true, yAxisIndex: 2 }
+            ]
+          }
+          this.chartInstance.setOption(option)
+          window.addEventListener('resize', () => {
+            if (this.chartInstance) this.chartInstance.resize()
+          })
+        },
+
+        updateChart() {
+          if (!this.chartInstance) return
+          const option = {
+            xAxis: { data: this.timeAxis },
+            series: [
+              { name: '心率', data: this.historyData.heartRate },
+              { name: '血氧', data: this.historyData.oxygen },
+              { name: '收缩压', data: this.historyData.systolic },
+              { name: '舒张压', data: this.historyData.diastolic },
+              { name: '体温', data: this.historyData.temp }
+            ]
+          }
+          this.chartInstance.setOption(option)
+        },
+
+        loadHistoryData() {
+          axios.get(`${this.baseUrl}/health-data?page=1&page_size=10`, {
+            headers: this.getHeaders()
+          }).then(res => {
+            const resData = res.data
+            if (resData.status === 'success') {
+              const list = resData.data.list || []
+              this.historyData = {
+                heartRate: [],
+                oxygen: [],
+                systolic: [],
+                diastolic: [],
+                temp: []
+              }
+              list.forEach(item => {
+                this.historyData.heartRate.push(item.heart_rate)
+                this.historyData.oxygen.push(item.oxygen)
+                this.historyData.systolic.push(item.systolic)
+                this.historyData.diastolic.push(item.diastolic)
+                this.historyData.temp.push(item.temp)
+              })
+              this.updateChart()
+            }
+          }).catch(err => {
+            console.error("历史数据接口报错：", err)
+            this.handleRequestError(err)
+          })
+        },
+
+        // ========== 补充：请求错误统一处理 ==========
+        handleRequestError(err) {
+          if (err.response?.status === 401) {
+            alert('登录已过期，请重新登录！');
+            localStorage.removeItem('health_token');
+            window.location.href = 'login.html';
+          } else {
+            alert("请求失败：" + (err.response?.data?.message || err.message));
+          }
+        },
+
+        // ========== 补充：未实现的方法（避免报错） ==========
+        async generateChatAdvice() {
+          // 可根据需求补充智能建议逻辑
+          this.messages.push({
+            type: 'user',
+            content: '请生成我的健康建议',
+            class: ''
+          });
+
+          await new Promise(resolve => setTimeout(resolve, 1200)); // 延时1.2秒，可自行调整
+
+
+
+          // 2. 构建基础数据文本
+          const baseInfo = `当前心率：${this.heartRate}次/分，血氧：${this.oxygen}%，血压：${this.bloodPressure.systolic}/${this.bloodPressure.diastolic}mmHg，体温：${this.temp}℃。\n`;
+          
+          // 3. 初始化异常提示数组
+          const abnormalTips = [];
+          
+          // 4. 按阈值判断各指标状态
+          // 心率判断
+          if (this.heartRate < this.thresholds.heart.min) {
+            abnormalTips.push(`心率偏低（低于${this.thresholds.heart.min}次/分），建议适当活动，必要时咨询医生！`);
+          } else if (this.heartRate > this.thresholds.heart.max) {
+            abnormalTips.push(`心率偏高（高于${this.thresholds.heart.max}次/分），建议立即休息，避免剧烈运动！`);
+          }
+          
+          // 血氧判断
+          if (this.oxygen < this.thresholds.oxygen.min) {
+            abnormalTips.push(`血氧偏低（低于${this.thresholds.oxygen.min}%），建议保持通风，必要时吸氧并就医！`);
+          } else if (this.oxygen > this.thresholds.oxygen.max) {
+            abnormalTips.push(`血氧值异常偏高（高于${this.thresholds.oxygen.max}%），建议检查设备或咨询医生！`);
+          }
+          
+          // 收缩压判断
+          if (this.bloodPressure.systolic < this.thresholds.systolic.min) {
+            abnormalTips.push(`收缩压偏低（低于${this.thresholds.systolic.min}mmHg），建议补充水分，避免突然站立！`);
+          } else if (this.bloodPressure.systolic > this.thresholds.systolic.max) {
+            abnormalTips.push(`收缩压偏高（高于${this.thresholds.systolic.max}mmHg），建议低盐饮食，监测血压变化！`);
+          }
+          
+          // 舒张压判断
+          if (this.bloodPressure.diastolic < this.thresholds.diastolic.min) {
+            abnormalTips.push(`舒张压偏低（低于${this.thresholds.diastolic.min}mmHg），建议规律作息，加强营养！`);
+          } else if (this.bloodPressure.diastolic > this.thresholds.diastolic.max) {
+            abnormalTips.push(`舒张压偏高（高于${this.thresholds.diastolic.max}mmHg），建议避免熬夜，及时就医！`);
+          }
+          
+          // 体温判断
+          if (this.temp < this.thresholds.temp.min) {
+            abnormalTips.push(`体温偏低（低于${this.thresholds.temp.min}℃），建议注意保暖，监测体温变化！`);
+          } else if (this.temp > this.thresholds.temp.max) {
+            abnormalTips.push(`体温偏高（高于${this.thresholds.temp.max}℃），建议物理降温，必要时服用退烧药！`);
+          }
+          
+          // 5. 生成最终建议文本和样式类
+          let adviceText, adviceClass;
+          if (abnormalTips.length === 0) {
+            adviceText = baseInfo + '各项指标均在自定义阈值范围内，保持良好生活习惯！';
+            adviceClass = 'text-normal'; // 正常（绿色）
+          } else {
+            adviceText = baseInfo + abnormalTips.join('\n');
+            // 体温/血压/心率严重异常标红，其他异常标黄
+            const hasDanger = 
+              this.temp > this.thresholds.temp.max + 1 || 
+              this.bloodPressure.systolic > this.thresholds.systolic.max + 20 || 
+              this.heartRate > this.thresholds.heart.max + 30;
+            adviceClass = hasDanger ? 'text-danger' : 'text-warning'; // 危险（红）/警告（黄）
+          }
+          
+          // 6. 推送AI建议到对话列表
+          this.messages.push({
+            type: 'ai',
+            content: adviceText,
+            class: adviceClass
+          });
+
+
+
+
+
+
+
+
+          // 滚动到最新消息
+          this.$nextTick(() => {
+            const messageList = this.$refs.messageList;
+            messageList.scrollTop = messageList.scrollHeight;
+          });
+        },
+        refreshChat() {
+          this.messages = [];
+        },
+        copyLastAdvice() {
+          const lastMsg = this.messages.find(msg => msg.type === 'ai');
+          if (!lastMsg) {
+            alert('暂无建议可复制');
+            return;
+          }
+          navigator.clipboard.writeText(lastMsg.content).then(() => {
+            alert('建议已复制到剪贴板');
+          });
+        },
+        closeModal() {
+          this.showModal = false;
+        },
+        openPwdModal() {
+          this.showPwdModal = true;
+        },
+        closePwdModal() {
+          this.showPwdModal = false;
+          this.pwdForm = { oldPwd: '', newPwd: '', confirmPwd: '' };
+        },
+        async submitPwdChange() {
+          if (!this.pwdForm.oldPwd || !this.pwdForm.newPwd || !this.pwdForm.confirmPwd) {
+            alert('请填写所有密码字段');
+            return;
+          }
+          if (this.pwdForm.newPwd !== this.pwdForm.confirmPwd) {
+            alert('两次输入的新密码不一致');
+            return;
+          }
+          try {
+            const res = await axios.post(`${this.baseUrl}/update-pwd`, {
+              oldPwd: this.pwdForm.oldPwd,
+              newPwd: this.pwdForm.newPwd
+            }, { headers: this.getHeaders() });
+            if (res.data.status === 'success') {
+              alert('密码修改成功，请重新登录');
+              this.closePwdModal();
+              localStorage.removeItem('health_token');
+              window.location.href = 'login.html';
+            } else {
+              alert(res.data.message);
+            }
+          } catch (err) {
+            this.handleRequestError(err);
+          }
+        },
+        handleLogout() {
+          localStorage.removeItem('health_token');
+          window.location.href = 'login.html';
+        }
+      }
+    }).mount('#app')
+  </script>
+</body>
+</html>

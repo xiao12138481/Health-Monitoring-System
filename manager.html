@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>物联网健康监测系统 - 管理员后台</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+    body {
+      background-color: #f5f5f5;
+    }
+    /* 顶部导航 */
+    .header {
+      height: 60px;
+      background-color: #1677ff;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .header-title {
+      font-size: 20px;
+      font-weight: 500;
+    }
+    .logout-btn {
+      background: #fff;
+      color: #1677ff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    /* 主布局 */
+    .main-container {
+      display: flex;
+      height: calc(100vh - 60px);
+    }
+    /* 侧边栏 */
+    .sidebar {
+      width: 200px;
+      background-color: #fff;
+      box-shadow: 2px 0 8px rgba(0,0,0,0.05);
+      padding-top: 20px;
+    }
+    .menu-item {
+      height: 48px;
+      line-height: 48px;
+      padding-left: 20px;
+      cursor: pointer;
+      color: #333;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+    .menu-item.active {
+      background-color: #e6f7ff;
+      color: #1677ff;
+      border-left: 4px solid #1677ff;
+    }
+    .menu-item:hover {
+      background-color: #f0f7ff;
+    }
+    /* 内容区域 */
+    .content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .content-card {
+      background-color: #fff;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 18px;
+      color: #333;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    /* 新增用户表单优化 */
+    .form-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #eee;
+    }
+    /* 查询区域样式 */
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding: 16px;
+      background-color: #f8f9fa;
+      border-radius: 8px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 14px;
+      color: #333;
+      font-weight: 500;
+    }
+    .form-control {
+      width: 200px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid #d9d9d9;
+      border-radius: 4px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: #1677ff;
+      box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+    }
+    .form-btn-group {
+      margin-top: 22px; /* 对齐输入框高度 */
+    }
+    .search-btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* 表格容器优化 */
+    .table-wrapper {
+      overflow-x: auto;
+      margin-bottom: 16px;
+    }
+    .user-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+    }
+    .user-table th,
+    .user-table td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .user-table th {
+      background-color: #fafafa;
+      font-weight: 500;
+      color: #333;
+    }
+    .user-table tr:hover {
+      background-color: #f9f9f9;
+    }
+
+    /* 按钮大小统一 */
+    .btn {
+      padding: 6px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      border: none;
+      transition: all 0.2s;
+    }
+    .btn-sm {
+      padding: 4px 12px;
+      font-size: 13px;
+    }
+    .btn-primary {
+      background-color: #1677ff;
+      color: #fff;
+      margin-top: 20px;
+    }
+    .btn-primary:hover {
+      background-color: #4096ff;
+    }
+    .btn-danger {
+      background-color: #ff4d4f;
+      color: #fff;
+    }
+    .btn-danger:hover {
+      background-color: #ff7875;
+    }
+    .btn-default {
+      background-color: #fff;
+      border: 1px solid #d9d9d9;
+      color: #333;
+      margin-top: 20px;
+    }
+    .btn-default:hover {
+      color: #1677ff;
+      border-color: #1677ff;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 分页优化 */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+    }
+    .page-info {
+      font-size: 14px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部导航 -->
+    <div class="header">
+      <div class="header-title">物联网健康监测系统 - 管理员后台</div>
+      <button class="logout-btn" @click="logout">退出登录</button>
+    </div>
+
+    <!-- 主布局 -->
+    <div class="main-container">
+      <!-- 侧边栏菜单 -->
+      <div class="sidebar">
+        <div class="menu-item" :class="{active: activeModule === 'user'}" @click="activeModule = 'user'">用户管理</div>
+        <div class="menu-item" :class="{active: activeModule === 'data'}" @click="activeModule = 'data'">全局查看</div>
+        <div class="menu-item" :class="{active: activeModule === 'threshold'}" @click="activeModule = 'threshold'">阈值配置</div>
+        <div class="menu-item" :class="{active: activeModule === 'system'}" @click="activeModule = 'system'">系统维护</div>
+      </div>
+
+      <!-- 内容区域 -->
+      <div class="content">
+        <!-- 1. 用户管理模块（优化版） -->
+        <div v-if="activeModule === 'user'" class="content-card">
+          <div class="card-title">用户管理</div>
+
+          <!-- 新增用户表单：横向排列，间距合理 -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>用户名</label>
+              <input v-model="newUser.username" type="text" class="form-control" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+              <label>密码</label>
+              <input v-model="newUser.password" type="password" class="form-control" placeholder="请输入密码">
+            </div>
+            <div class="form-group form-btn-group">
+              <button class="btn btn-primary" @click="addUser">新增用户</button>
+            </div>
+          </div>
+
+          <!-- 用户查询区域 -->
+          <div class="search-row">
+            <div class="form-group">
+              <label>用户名查询</label>
+              <input 
+                v-model="searchUsername" 
+                type="text" 
+                class="form-control" 
+                placeholder="请输入用户名关键词（模糊查询）"
+                @keyup.enter="searchUser"
+              >
+            </div>
+            <div class="search-btn-group">
+              <button class="btn btn-primary" @click="searchUser">查询</button>
+              <button class="btn btn-default" @click="resetSearch">重置</button>
+            </div>
+          </div>
+
+          <!-- 用户列表表格：单元格对齐，边框清晰 -->
+          <div class="table-wrapper">
+            <table class="user-table">
+              <thead>
+                <tr>
+                  <th width="10%">ID</th>
+                  <th width="30%">用户名</th>
+                  <th width="25%">密码</th>
+                  <th width="40%">创建时间</th>
+                  <th width="20%">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="user in userList" :key="user.id">
+                  <td>{{ user.id }}</td>
+                  <td>{{ user.username }}</td>
+                  <td>{{ user.password }}</td>
+                  <td>{{ user.create_time }}</td>
+                  <td>
+                    <button class="btn btn-danger btn-sm" @click="deleteUser(user.id)">删除</button>
+                  </td>
+                </tr>
+                <!-- 空数据提示 -->
+                <tr v-if="userList.length === 0">
+                  <td colspan="4" style="text-align: center; padding: 20px; color: #999;">
+                    暂无用户数据
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 分页：居中对齐，按钮大小统一 -->
+          <div class="pagination">
+            <button class="btn btn-default btn-sm" @click="prevPage" :disabled="currentPage === 1">上一页</button>
+            <span class="page-info">第 {{ currentPage }} 页 / 共 {{ totalPages }} 页</span>
+            <button class="btn btn-default btn-sm" @click="nextPage" :disabled="currentPage === totalPages">下一页</button>
+          </div>
+        </div>
+
+        <!-- 2. 全局查看模块 -->
+        <div v-if="activeModule === 'data'" class="content-card">
+          <div class="card-title">全局查看</div>
+
+          <!-- 查询区域：按用户名筛选 -->
+          <div class="search-row">
+            <div class="form-group">
+              <label>按用户名查询</label>
+              <input 
+                v-model="searchDataUsername" 
+                type="text" 
+                class="form-control" 
+                placeholder="请输入用户名关键词"
+                @keyup.enter="searchGlobalData"
+              >
+            </div>
+            <div class="search-btn-group">
+              <button class="btn btn-primary" @click="searchGlobalData">查询</button>
+              <button class="btn btn-default" @click="resetGlobalDataSearch">重置</button>
+            </div>
+          </div>
+
+          <!-- 数据表格 -->
+          <div class="table-wrapper">
+            <table class="user-table">
+              <thead>
+                <tr>
+                  <th width="10%">ID</th>
+                  <th width="15%">用户名</th>
+                  <th width="15%">心率</th>
+                  <th width="15%">血氧</th>
+                  <th width="15%">收缩压</th>
+                  <th width="15%">舒张压</th>
+                  <th width="15%">体温</th>
+                  <th width="20%">采集时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in globalDataList" :key="item.id">
+                  <td>{{ item.id }}</td>
+                  <td>{{ item.username }}</td>
+                  <td>{{ item.heart_rate }}</td>
+                  <td>{{ item.oxygen }}</td>
+                  <td>{{ item.systolic }}</td>
+                  <td>{{ item.diastolic }}</td>
+                  <td>{{ item.temp }}</td>
+                  <td>{{ item.create_time }}</td>
+                </tr>
+                <tr v-if="globalDataList.length === 0">
+                  <td colspan="8" style="text-align: center; padding: 20px; color: #999;">
+                    暂无健康数据
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 分页 -->
+          <div class="pagination">
+            <button class="btn btn-default btn-sm" @click="prevDataPage" :disabled="dataCurrentPage === 1">上一页</button>
+            <span class="page-info">第 {{ dataCurrentPage }} 页 / 共 {{ dataTotalPages }} 页</span>
+            <button class="btn btn-default btn-sm" @click="nextDataPage" :disabled="dataCurrentPage === dataTotalPages">下一页</button>
+          </div>
+
+          <!-- 趋势图（可选，和用户端历史数据类似） -->
+          <div class="chart-wrapper" style="margin-top: 20px;">
+            <div id="globalChart" style="width: 100%; height: 300px;"></div>
+          </div>
+        </div>
+
+        <!-- 3. 阈值配置模块（已完整增加体温配置） -->
+        <div v-if="activeModule === 'threshold'" class="content-card">
+          <div class="card-title">阈值配置</div>
+          
+          <!-- 阈值配置表单 -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>心率最小值</label>
+              <input v-model="threshold.heartRateMin" type="number" class="form-control" placeholder="请输入心率最小值">
+            </div>
+            <div class="form-group">
+              <label>心率最大值</label>
+              <input v-model="threshold.heartRateMax" type="number" class="form-control" placeholder="请输入心率最大值">
+            </div>
+            <div class="form-group">
+              <label>血氧最小值</label>
+              <input v-model="threshold.oxygenMin" type="number" class="form-control" placeholder="请输入血氧最小值">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>收缩压最小值</label>
+              <input v-model="threshold.systolicMin" type="number" class="form-control" placeholder="请输入收缩压最小值">
+            </div>
+            <div class="form-group">
+              <label>收缩压最大值</label>
+              <input v-model="threshold.systolicMax" type="number" class="form-control" placeholder="请输入收缩压最大值">
+            </div>
+            <div class="form-group">
+              <label>舒张压最小值</label>
+              <input v-model="threshold.diastolicMin" type="number" class="form-control" placeholder="请输入舒张压最小值">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>舒张压最大值</label>
+              <input v-model="threshold.diastolicMax" type="number" class="form-control" placeholder="请输入舒张压最大值">
+            </div>
+            <div class="form-group">
+              <label>体温最小值(℃)</label>
+              <input v-model="threshold.tempMin" type="number" step="0.1" class="form-control" placeholder="例：36.0">
+            </div>
+            <div class="form-group">
+              <label>体温最大值(℃)</label>
+              <input v-model="threshold.tempMax" type="number" step="0.1" class="form-control" placeholder="例：37.5">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group form-btn-group">
+              <button class="btn btn-primary" @click="saveThreshold">保存阈值配置</button>
+              <button class="btn btn-default" @click="resetThreshold">重置</button>
+            </div>
+          </div>
+
+          <!-- 当前阈值展示 -->
+          <div style="margin-top: 20px;">
+            <h4 style="margin-bottom: 12px; color: #333;">当前生效阈值</h4>
+            <div class="table-wrapper">
+              <table class="user-table">
+                <thead>
+                  <tr>
+                    <th width="20%">指标名称</th>
+                    <th width="40%">最小值</th>
+                    <th width="40%">最大值</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>心率</td>
+                    <td>{{ currentThreshold.heartRateMin || '未配置' }}</td>
+                    <td>{{ currentThreshold.heartRateMax || '未配置' }}</td>
+                  </tr>
+                  <tr>
+                    <td>血氧</td>
+                    <td>{{ currentThreshold.oxygenMin || '未配置' }}</td>
+                    <td>100</td>
+                  </tr>
+                  <tr>
+                    <td>收缩压</td>
+                    <td>{{ currentThreshold.systolicMin || '未配置' }}</td>
+                    <td>{{ currentThreshold.systolicMax || '未配置' }}</td>
+                  </tr>
+                  <tr>
+                    <td>舒张压</td>
+                    <td>{{ currentThreshold.diastolicMin || '未配置' }}</td>
+                    <td>{{ currentThreshold.diastolicMax || '未配置' }}</td>
+                  </tr>
+                  <tr>
+                    <td>体温(℃)</td>
+                    <td>{{ currentThreshold.tempMin || '未配置' }}</td>
+                    <td>{{ currentThreshold.tempMax || '未配置' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 系统维护模块 -->
+        <div v-if="activeModule === 'system'" class="content-card">
+          <div class="card-title">系统维护</div>
+          <div>系统维护功能待开发...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp } = Vue
+    createApp({
+      data() {
+        return {
+          // 默认选中用户管理模块
+          activeModule: 'user',
+          // 基础接口地址
+          baseUrl: 'http://10.34.54.218:5001',
+          // 管理员Token
+          adminToken: localStorage.getItem('admin_token'),
+
+          // 用户管理模块数据
+          newUser: { username: '', password: '' },
+          userList: [],
+          currentPage: 1,
+          pageSize: 10,
+          totalPages: 1,
+          // 查询条件
+          searchUsername: '',
+          // 全局查看模块数据
+          searchDataUsername: '',
+          globalDataList: [],
+          dataCurrentPage: 1,
+          dataPageSize: 10,
+          dataTotalPages: 1,
+          globalChart: null,
+          // 阈值配置模块数据（新增体温字段）
+          threshold: {
+            heartRateMin: '',
+            heartRateMax: '',
+            oxygenMin: '',
+            systolicMin: '',
+            systolicMax: '',
+            diastolicMin: '',
+            diastolicMax: '',
+            tempMin: '',
+            tempMax: ''
+          },
+          currentThreshold: {
+            heartRateMin: '',
+            heartRateMax: '',
+            oxygenMin: '',
+            systolicMin: '',
+            systolicMax: '',
+            diastolicMin: '',
+            diastolicMax: '',
+            tempMin: '',
+            tempMax: ''
+          },
+          searchThresholdName: '',
+          showEditModal: false,
+          editThresholdData: {},
+          thresholdCurrentPage: 1,
+          thresholdPageSize: 10,
+          thresholdTotalPages: 1
+        }
+      },
+      created() {
+        // 管理员权限校验
+        if (!this.adminToken) {
+          alert('请先以管理员身份登录！')
+          window.location.href = 'login.html'
+          return
+        }
+        // 加载用户列表
+        this.loadUserList()
+      },
+      watch: {
+        activeModule(val) {
+          if (val === 'data') {
+            this.loadGlobalData()
+          }
+          if (val === 'threshold') {
+            this.loadThresholdConfig()
+          }
+        }
+      },
+      methods: {
+        // 通用请求头
+        getHeaders() {
+          return {
+            'Authorization': `Bearer ${this.adminToken}`,
+            'Content-Type': 'application/json'
+          }
+        },
+
+        // 加载用户列表（支持分页+查询）
+        async loadUserList() {
+          try {
+            const params = {
+              page: this.currentPage,
+              page_size: this.pageSize
+            }
+            if (this.searchUsername) {
+              params.username = this.searchUsername
+            }
+
+            const res = await axios.get(`${this.baseUrl}/admin/users`, {
+              headers: this.getHeaders(),
+              params: params
+            })
+            
+            if (res.data.status === 'success') {
+              this.userList = res.data.data.list
+              this.totalPages = res.data.data.total_pages
+            } else {
+              alert(res.data.message || '加载用户列表失败')
+            }
+          } catch (err) {
+            console.error(err)
+            if (err.response?.status === 401) {
+              alert('管理员登录已过期，请重新登录！')
+              localStorage.removeItem('admin_token')
+              window.location.href = 'login.html'
+            } else {
+              alert('加载用户列表失败，请检查后端服务！')
+            }
+          }
+        },
+
+        // 新增用户
+        async addUser() {
+          if (!this.newUser.username || !this.newUser.password) {
+            alert('用户名和密码不能为空！')
+            return
+          }
+          if (this.newUser.password.length < 4) {
+            alert('密码长度不能少于4位！')
+            return
+          }
+
+          try {
+            const res = await axios.post(`${this.baseUrl}/admin/add-user`, {
+              username: this.newUser.username,
+              password: this.newUser.password
+            }, { headers: this.getHeaders() })
+
+            if (res.data.status === 'success') {
+              alert('用户新增成功！')
+              this.newUser = { username: '', password: '' }
+              this.loadUserList()
+            } else {
+              alert(res.data.message)
+            }
+          } catch (err) {
+            console.error(err)
+            alert('新增用户失败，请检查后端服务！')
+          }
+        },
+
+        // 删除用户
+        async deleteUser(userId) {
+          if (!confirm('确定要删除该用户吗？删除后数据将无法恢复！')) {
+            return
+          }
+
+          try {
+            const res = await axios.post(`${this.baseUrl}/admin/delete-user`, {
+              user_id: userId
+            }, { headers: this.getHeaders() })
+
+            if (res.data.status === 'success') {
+              alert('用户删除成功！')
+              this.loadUserList()
+            } else {
+              alert(res.data.message)
+            }
+          } catch (err) {
+            console.error(err)
+            alert('删除用户失败，请检查后端服务！')
+          }
+        },
+
+        // 分页切换
+        prevPage() {
+          if (this.currentPage > 1) {
+            this.currentPage--
+            this.loadUserList()
+          }
+        },
+        nextPage() {
+          if (this.currentPage < this.totalPages) {
+            this.currentPage++
+            this.loadUserList()
+          }
+        },
+        changePage(page) {
+          this.currentPage = page
+          this.loadUserList()
+        },
+
+        // 退出登录
+        logout() {
+          if (confirm('确定要退出管理员登录吗？')) {
+            localStorage.removeItem('admin_token')
+            window.location.href = 'login.html'
+          }
+        },
+
+        // 查询用户
+        searchUser() {
+          this.currentPage = 1
+          this.loadUserList()
+        },
+
+        // 重置查询条件
+        resetSearch() {
+          this.searchUsername = ''
+          this.currentPage = 1
+          this.loadUserList()
+        },
+        // 加载全局数据（支持分页+用户名查询）
+        async loadGlobalData() {
+          try {
+            const params = {
+              page: this.dataCurrentPage,
+              page_size: this.dataPageSize
+            }
+            if (this.searchDataUsername) {
+              params.username = this.searchDataUsername
+            }
+
+            const res = await axios.get(`${this.baseUrl}/admin/global-data`, {
+              headers: this.getHeaders(),
+              params: params
+            })
+
+            if (res.data.status === 'success') {
+              this.globalDataList = res.data.data.list
+              this.dataTotalPages = res.data.data.total_pages
+              this.renderGlobalChart()
+            } else {
+              alert(res.data.message || '加载全局数据失败')
+            }
+          } catch (err) {
+            console.error(err)
+            alert('加载全局数据失败，请检查后端服务！')
+          }
+        },
+
+        // 查询全局数据
+        searchGlobalData() {
+          this.dataCurrentPage = 1
+          this.loadGlobalData()
+        },
+
+        // 重置查询
+        resetGlobalDataSearch() {
+          this.searchDataUsername = ''
+          this.dataCurrentPage = 1
+          this.loadGlobalData()
+        },
+
+        // 分页控制
+        prevDataPage() {
+          if (this.dataCurrentPage > 1) {
+            this.dataCurrentPage--
+            this.loadGlobalData()
+          }
+        },
+        nextDataPage() {
+          if (this.dataCurrentPage < this.dataTotalPages) {
+            this.dataCurrentPage++
+            this.loadGlobalData()
+          }
+        },
+
+        // 渲染趋势图
+        renderGlobalChart() {
+          if (this.globalChart) {
+            this.globalChart.dispose()
+          }
+          const chartDom = document.getElementById('globalChart')
+          if (!chartDom) return
+
+          this.globalChart = echarts.init(chartDom)
+
+          const data = this.globalDataList.slice(-20).reverse()
+          const times = data.map(item => item.create_time)
+          const heartRates = data.map(item => item.heart_rate)
+          const oxygens = data.map(item => item.oxygen)
+          const systolic = data.map(item => item.systolic)
+          const diastolic = data.map(item => item.diastolic)
+          const temps = data.map(item => item.temp)
+
+          const option = {
+            title: { text: '健康数据趋势图（当前页数据）', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['心率', '血氧', '收缩压', '舒张压', '体温'], bottom: 0 },
+            grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
+            xAxis: { type: 'category', data: times, axisLabel: { rotate: 45 } },
+            yAxis: { type: 'value' },
+            series: [
+              { name: '心率', type: 'line', data: heartRates, itemStyle: { color: '#ff4d4f' } },
+              { name: '血氧', type: 'line', data: oxygens, itemStyle: { color: '#52c41a' } },
+              { name: '收缩压', type: 'line', data: systolic, itemStyle: { color: '#1677ff' } },
+              { name: '舒张压', type: 'line', data: diastolic, itemStyle: { color: '#722ed1' } },
+              { name: '体温', type: 'line', data: temps, itemStyle: { color: '#fa8c16' } }
+            ]
+          }
+
+          this.globalChart.setOption(option)
+        },
+
+        // 加载当前阈值配置
+        async loadThresholdConfig() {
+          try {
+            const res = await axios.get(`${this.baseUrl}/admin/threshold`, {
+              headers: this.getHeaders()
+            })
+            
+            if (res.data.status === 'success') {
+              this.currentThreshold = res.data.data
+              // 后端体温是 /10 后返回，直接赋值给表单
+              this.threshold = { 
+                ...res.data.data,
+                tempMin: res.data.data.tempMin,
+                tempMax: res.data.data.tempMax
+              }
+            } else {
+              alert(res.data.message || '加载阈值配置失败')
+            }
+          } catch (err) {
+            console.error(err)
+            if (err.response?.status === 401) {
+              alert('管理员登录已过期，请重新登录！')
+              localStorage.removeItem('admin_token')
+              window.location.href = 'login.html'
+            } else {
+              alert('加载阈值配置失败，请检查后端服务！')
+            }
+          }
+        },
+
+        // 保存阈值配置（含体温校验 + 数值转换）
+        async saveThreshold() {
+          // 基础校验
+          if (!this.threshold.heartRateMin || !this.threshold.heartRateMax) {
+            alert('心率阈值不能为空！')
+            return
+          }
+          if (!this.threshold.oxygenMin) {
+            alert('血氧最小值不能为空！')
+            return
+          }
+          if (!this.threshold.systolicMin || !this.threshold.systolicMax) {
+            alert('收缩压阈值不能为空！')
+            return
+          }
+          if (!this.threshold.diastolicMin || !this.threshold.diastolicMax) {
+            alert('舒张压阈值不能为空！')
+            return
+          }
+          if (!this.threshold.tempMin || !this.threshold.tempMax) {
+            alert('体温阈值不能为空！')
+            return
+          }
+
+          // 数值逻辑校验
+          if (Number(this.threshold.heartRateMin) >= Number(this.threshold.heartRateMax)) {
+            alert('心率最小值必须小于最大值！')
+            return
+          }
+          if (Number(this.threshold.oxygenMin) > 100) {
+            alert('血氧最小值不能超过100！')
+            return
+          }
+          if (Number(this.threshold.systolicMin) >= Number(this.threshold.systolicMax)) {
+            alert('收缩压最小值必须小于最大值！')
+            return
+          }
+          if (Number(this.threshold.diastolicMin) >= Number(this.threshold.diastolicMax)) {
+            alert('舒张压最小值必须小于最大值！')
+            return
+          }
+          if (Number(this.threshold.tempMin) >= Number(this.threshold.tempMax)) {
+            alert('体温最小值必须小于最大值！')
+            return
+          }
+
+          try {
+            const res = await axios.post(`${this.baseUrl}/admin/save-threshold`, {
+              heart_rate_min: parseInt(this.threshold.heartRateMin),
+              heart_rate_max: parseInt(this.threshold.heartRateMax),
+              oxygen_min: parseInt(this.threshold.oxygenMin),
+              systolic_min: parseInt(this.threshold.systolicMin),
+              systolic_max: parseInt(this.threshold.systolicMax),
+              diastolic_min: parseInt(this.threshold.diastolicMin),
+              diastolic_max: parseInt(this.threshold.diastolicMax),
+              temp_min: parseFloat(this.threshold.tempMin),
+              temp_max: parseFloat(this.threshold.tempMax)
+            }, { headers: this.getHeaders() })
+
+            if (res.data.status === 'success') {
+              alert('阈值配置保存成功！')
+              this.loadThresholdConfig()
+            } else {
+              alert(res.data.message)
+            }
+          } catch (err) {
+            console.error(err)
+            alert('保存阈值配置失败，请检查后端服务！')
+          }
+        },
+
+        // 重置阈值表单
+        resetThreshold() {
+          this.threshold = { 
+            ...this.currentThreshold,
+            tempMin: this.currentThreshold.tempMin,
+            tempMax: this.currentThreshold.tempMax
+          }
+        }
+      }
+    }).mount('#app')
+  </script>
+</body>
+</html>
