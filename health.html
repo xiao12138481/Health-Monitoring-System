@@ -7,6 +7,9 @@
   <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+  <script src="./config.js"></script>
+  <!-- Excel导出工具库 -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     * {
       margin: 0;
@@ -32,56 +35,121 @@
       height: 100vh;
     }
 
-    /* 侧边栏样式（已适配底部按钮） */
-    .sidebar {
-      width: 220px;
-      background-color: #fff;
-      border-right: 1px solid #eee;
+    /* ====================== 全新匹配截图：蓝色全屏竖侧边栏 + 竖排文字 ====================== */
+    /* 外层全屏蓝色渐变侧边栏 */
+    .sidebar-wrap {
+      width: 130px;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #9db9e2 0%, #2979ff 100%);
       display: flex;
       flex-direction: column;
-      height: 100vh;
+      align-items: center;
+      padding: 20px 0;
+      gap: 20px;
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 88; /* 低于弹窗遮罩，弹窗弹出锁住侧边栏 */
     }
-    .avatar {
-      width: 60px;
-      height: 60px;
-      margin: 30px auto;
+
+    /* 顶部用户区域 */
+    .side-user {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .side-avatar {
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
-      background-color: #333;
       overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.4);
     }
-    .avatar img {
+    .side-avatar img {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
-    .nav-list {
-      flex: 1;
+    .side-username {
+      font-size: 20px;
+      color: #000;
+      font-weight: 500;
     }
-    .nav-item {
+
+    /* 导航菜单容器 */
+    .side-nav {
       display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100px;
+    }
+
+    /* 单个菜单项：垂直布局 图标在上，横向文字在下 */
+    .side-nav-item {
+      width: 100px;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      padding: 12px 20px;
-      color: #333;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 6px;
+      border-radius: 16px;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.24s ease;
     }
-    .nav-item.active {
-      background-color: #e6f7ff;
-      color: #1890ff;
-      border-right: 2px solid #1890ff;
+    /* 未选中：透明底色，黑字黑图标 */
+    .side-nav-item {
+      background: transparent;
     }
-    .nav-item i {
-      margin-right: 10px;
+    .side-nav-item .side-icon {
+      color: #000;
+    }
+    .side-nav-item .side-text {
+      color: #000;
+      font-size: 15px;
+      text-align: center;
+      white-space: nowrap;
     }
 
-    /* 侧边栏底部按钮容器 */
-    .sidebar-footer {
+    /* 悬浮浅白透明效果 */
+    .side-nav-item:hover {
+      background: rgba(255,255,255,0.15);
+    }
+
+    /* 激活选中项：整块白色圆角背景，图标文字变蓝色 */
+    .side-nav-item.active {
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .side-nav-item.active .side-icon {
+      color: #2979ff;
+    }
+    .side-nav-item.active .side-text {
+      color: #2979ff;
+      font-weight: 500;
+    }
+
+    /* 菜单图标 */
+    .side-icon {
+      font-size: 28px;
+      transition: color 0.24s;
+    }
+
+    /* 底部功能区 */
+    .side-footer {
       margin-top: auto;
-      border-top: 1px solid #eee;
-      padding: 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100px;
+      border-top: 1px solid rgba(255,255,255,0.3);
+      padding-top: 20px;
     }
 
+    /* 主内容适配侧边宽度 */
     .main-content {
+      margin-left: 130px;
       flex: 1;
       padding: 0 30px;
       background-color: #d3d3d3;
@@ -89,6 +157,7 @@
       display: flex;
       flex-direction: column;
     }
+    /* ====================== 以下原有页面样式全部保留，不动 ====================== */
     .top-reserved-space {
       height: auto;
       width: 100%;
@@ -223,7 +292,7 @@
       color: #1890ff;
     }
     .card-value.abnormal {
-      color: #ff4d4f;
+      color: #f94245;
     }
     .card-unit {
       font-size: 16px;
@@ -340,6 +409,7 @@
     .text-normal { color: #00b42a; }
     .text-warning { color: #ff7d00; }
     .text-danger { color: #f53f3f; }
+    .text-awake {color:#6296e3}
     .chat-footer {
       padding: 12px 16px;
       border-top: 1px solid #eee;
@@ -368,17 +438,18 @@
     .btn-action:hover {
       background-color: #e0e0e0;
     }
+    /* 弹窗遮罩层级高于侧边栏，弹出后锁住页面 */
     .modal-mask {
       position: fixed;
       top: 0;
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: rgba(0,0,0,0.5);
+      background: rgba(0,0,0,0.65);
+      z-index: 99;
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 9999;
     }
     .modal-box {
       width: 360px;
@@ -421,7 +492,6 @@
     .reset-btn:active {
       transform: scale(0.98);
     }
-
     /* 修改密码弹窗样式 */
     .pwd-modal {
       width: 400px;
@@ -479,36 +549,301 @@
       border-radius: 4px;
       border: 1px solid #ccc;
     }
+    /* 步行卡片 */
+    .walking-card {
+      width: 30%;
+      min-width: 280px;
+      height: 200px;
+      background-color: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    .walking-card:hover {
+      transform: scale(1.08);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+      background-color: rgba(255, 255, 255, 0.95);
+    }
+    .walking-title {
+      font-size: 22px;
+      margin-bottom: 20px;
+      color: #333;
+      text-align: center;
+      width: 100%;
+    }
+    .route-chart {
+      width: 100%;
+      height: 500px;
+      background-color: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 40px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .route-control-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 16px 0;
+      padding: 12px 20px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .control-label {
+      font-size: 14px;
+      color: #333;
+      font-weight: 500;
+    }
+    .zoom-slider {
+      width: 150px;
+    }
+    .view-mode-btn {
+      padding: 6px 16px;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      border: 1px solid #e8e8e8;
+      background: #f5f5f5;
+      transition: all 0.2s;
+    }
+    .view-mode-btn.active {
+      background: #1890ff;
+      color: #fff;
+      border-color: #1890ff;
+    }
+    .view-mode-btn:hover {
+      opacity: 0.9;
+    }
+    /* 睡眠页面通用 */
+    .page-wrap {
+      padding: 16px;
+    }
+    .top-setting-bar {
+      background: #f0f7ff;
+      padding: 14px 20px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .set-title {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 10px;
+    }
+    .threshold-row {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .threshold-item input {
+      width: 70px;
+      padding: 4px;
+      margin: 0 6px;
+    }
+    .btn-reset {
+      border: 1px solid #ccc;
+      background: #fff;
+      padding: 6px 16px;
+      border-radius: 4px;
+    }
+    .tip-text {
+      font-size: 13px;
+      color: #666;
+    }
+    .tab-wrap {
+      display: flex;
+      border-bottom: 1px solid #e8e8e8;
+      margin-bottom: 20px;
+    }
+    .tab-item {
+      padding: 10px 24px;
+      font-size: 17px;
+      cursor: pointer;
+      color: #666;
+      position: relative;
+    }
+    .tab-item.active {
+      color: #1677ff;
+    }
+    .tab-item.active::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #1677ff;
+    }
+    .sleep-real-container .grid-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      grid-template-areas:
+        "state state"
+        "heart time";
+    }
+    .sleep-state-card {
+      grid-area: state;
+      min-height: 220px;
+    }
+    .heart-card {
+      grid-area: heart;
+      min-height: 160px;
+    }
+    .sleep-time-card {
+      grid-area: time;
+      min-height: 160px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      font-size: 19px;
+    }
+    .card-icon {
+      font-size: 24px;
+    }
+    .state-content {
+      text-align: center;
+      margin-top: 30px;
+    }
+    .state-text {
+      font-size: 42px;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+    .state-desc {
+      font-size: 16px;
+      color: #666;
+      margin-bottom: 16px;
+    }
+    .move-count {
+      font-size: 15px;
+      color: #888;
+    }
+    .data-content {
+      text-align: center;
+      margin-top: 30px;
+    }
+    .num {
+      font-size: 44px;
+      font-weight: bold;
+      color: #1677ff;
+    }
+    .unit {
+      font-size: 16px;
+      color: #666;
+      margin-left: 6px;
+    }
+    .time-content {
+      line-height: 2.4;
+      font-size: 17px;
+    }
+    .time-row span {
+      color: #1677ff;
+      font-weight: 500;
+    }
+    .score-row {
+      margin-top: 10px;
+    }
+    .score {
+      font-size: 22px;
+      font-weight: bold;
+    }
+    .table-box {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .page-box {
+      margin-top: 16px;
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      align-items: center;
+    }
+    .btn-export {
+      padding: 6px 16px;
+      background-color: #1677ff;
+      color: #fff;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn-export:hover {
+      opacity: 0.9;
+    }
   </style>
 </head>
 <body>
   <div id="app" class="container">
-    <aside class="sidebar">
-      <div class="avatar">
+    <!-- 匹配截图：蓝色侧边栏 HTML 结构 -->
+    <aside class="sidebar-wrap">
+    <!-- 顶部用户区域 -->
+    <div class="side-user">
+      <div class="side-avatar">
         <img src="https://tse3-mm.cn.bing.net/th/id/OIP-C.BOcdkJQUZD7Moggzpdcx4QHaHa?w=209&h=209&c=7&r=0&o=7&dpr=1.5&pid=1.7&rm=3" alt="用户头像">
       </div>
-      <div class="nav-list">
-        <div class="nav-item" :class="{active: page === 'health'}" @click="page = 'health'">
-          <i>🕒</i> 健康监测
-        </div>
-        <div class="nav-item" :class="{active: page === 'history'}" @click="goToHistoryPage">
-          <i>📶</i> 历史数据
-        </div>
-        <div class="nav-item" :class="{active: page === 'advice'}" @click="page = 'advice'">
-          <i>💬</i> 智能建议
-        </div>
-      </div>
+      <div class="side-username">{{ userName }}</div>
+    </div>
 
-      <!-- 侧边栏底部按钮：修改密码 + 退出登录 -->
-      <div class="sidebar-footer">
-        <div class="nav-item" @click="openPwdModal">
-          <i>🔐</i> 修改个人密码
-        </div>
-        <div class="nav-item" @click="handleLogout">
-          <i>🚪</i> 退出登录
-        </div>
+    <!-- 中间导航菜单 -->
+    <div class="side-nav">
+      <div class="side-nav-item" :class="{active: page === 'health'}" @click="page = 'health'">
+        <span class="side-icon">⏱️</span>
+        <span class="side-text">健康监测</span>
       </div>
-    </aside>
+      <div class="side-nav-item" :class="{active: page === 'history'}" @click="goToHistoryPage">
+        <span class="side-icon">📊</span>
+        <span class="side-text">历史数据</span>
+      </div>
+      <div class="side-nav-item" :class="{active: page === 'advice'}" @click="page = 'advice'">
+        <span class="side-icon">🤖</span>
+        <span class="side-text">智能建议</span>
+      </div>
+      <div class="side-nav-item" :class="{active: page === 'walking'}" @click="page = 'walking'">
+        <span class="side-icon">🦶</span>
+        <span class="side-text">步行计数</span>
+      </div>
+      <div class="side-nav-item" :class="{active: page === 'sleep'}" @click="page = 'sleep'">
+        <span class="side-icon">🌙</span>
+        <span class="side-text">睡眠监测</span>
+      </div>
+    </div>
+
+    <!-- 底部功能区 -->
+    <div class="side-footer">
+      <div class="side-nav-item" @click="openPwdModal">
+        <span class="side-icon">🔐</span>
+        <span class="side-text">修改个人密码</span>
+      </div>
+      <div class="side-nav-item" @click="handleLogout">
+        <span class="side-icon">🚪</span>
+        <span class="side-text">退出登录</span>
+      </div>
+    </div>
+  </aside>
 
     <main class="main-content">
       <div class="top-reserved-space">
@@ -625,6 +960,13 @@
               <option value="chart">健康指标曲线图</option>
               <option value="table">健康指标历史数据</option>
             </select>
+            <!-- ========== 下面这行是新增导出按钮，直接粘贴在select后面 ========== -->
+            <button 
+              @click="exportHistoryExcel" 
+              style="margin-left:12px; padding:5px 14px; background:#1677ff; color:#fff; border:none; border-radius:4px; cursor:pointer;"
+            >
+              导出Excel
+            </button>
           </div>
 
           <!-- 图表视图（默认显示） -->
@@ -641,6 +983,10 @@
                   <th>收缩压(mmHg)</th>
                   <th>舒张压(mmHg)</th>
                   <th>体温(℃)</th>
+                  <!-- 新增表头 -->
+                  <th>步数</th>
+                  <th>行走距离(公里)</th>
+                  <th>消耗卡路里(千卡)</th>
                 </tr>
               </thead>
               <tbody>
@@ -651,6 +997,10 @@
                   <td>{{ item.systolic }}</td>
                   <td>{{ item.diastolic }}</td>
                   <td>{{ item.temp }}</td>
+                  <!-- 新增数据列 + 数值格式化 -->
+                  <td>{{ item.steps || 0 }}</td>
+                  <td>{{ Number(item.distance || 0).toFixed(2) }}</td>
+                  <td>{{ Number(item.calories || 0).toFixed(1) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -696,9 +1046,176 @@
             </div>
           </div>
         </div>
-      </div>
-    </main>
+        <!-- 步行计数 -->
+        <div v-if="page === 'walking'">
+          <h2 class="page-title">步行计数</h2>
+          <div class="health-cards">
+              
+            <!-- 新增轨迹图控制栏 -->
+            <div class="route-control-bar">
+              <div class="control-group">
+                <span class="control-label">轨迹缩放比例：</span>
+                <input 
+                  type="range" 
+                  class="zoom-slider" 
+                  v-model="routeZoom" 
+                  min="0.1" 
+                  max="1.1" 
+                  step="0.1"
+                  @input="updateRouteZoom"
+                >
+                <span>{{ routeZoom }}x</span>
+              </div>
+            </div>
 
+            <!-- 轨迹图容器 -->
+            <div class="route-chart" id="routeChart"></div>
+
+
+
+
+
+              <!-- 步数卡片 -->
+              <div class="walking-card">
+                <div class="card-img-container">
+                  <img src="./picture/walking-step.webp" alt="步数图标" class="card-img">
+                </div>
+                <div class="card-data">
+                  <div class="card-title">今日步数</div>
+                  <div class="card-value">{{ stepCount }}</div>
+                  <div class="card-unit">步</div>
+                </div>
+              </div>
+              <!-- 行动距离卡片 -->
+              <div class="walking-card">
+                <div class="card-img-container">
+                  <img src="./picture/walking-distance.webp" alt="行动距离图标" class="card-img">
+                </div>
+                <div class="card-data">
+                  <div class="card-title">行动距离</div>
+                  <div class="card-value">{{ distance }}</div>
+                  <div class="card-unit">公里</div>
+                </div>
+              </div>
+              <!-- 消耗卡路里卡片 -->
+              <div class="walking-card">
+                <div class="card-img-container">
+                  <img src="./picture/walking-calorie.webp" alt="卡路里图标" class="card-img">
+                </div>
+                <div class="card-data">
+                  <div class="card-title">消耗卡路里</div>
+                  <div class="card-value">{{ calorie }}</div>
+                  <div class="card-unit">千卡</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 睡眠监测页面 -->
+          <div v-if="page === 'sleep'" class="page-wrap">
+            <!-- 顶部标签栏：实时状态 / 历史记录 -->
+            <div class="tab-wrap">
+              <div class="tab-item" :class="{active:sleepTab==='real'}" @click="sleepTab='real'">实时状态</div>
+              <div class="tab-item" :class="{active:sleepTab==='history'}" @click="sleepTab='history'">历史</div>
+            </div>
+
+            <!-- ========== 标签1：实时状态页面（匹配手绘四块区域） ========== -->
+            <div v-if="sleepTab === 'real'" class="sleep-real-container">
+              <div class="grid-layout">
+                <!-- 右上：睡眠状态卡片（手绘最大块） -->
+                <div class="card sleep-state-card">
+                  <div class="card-head">
+                    <span class="card-icon">🌙</span>
+                    <h3>当前睡眠状态</h3>
+                  </div>
+                  <div class="state-content">
+                    <div class="state-text" :class="sleepStageClass">{{ sleepStageText }}</div>
+                    <div class="state-desc">{{ sleepStageDesc }}</div>
+                    <div class="move-count">周期身体移动状态：{{ bodyMovementsText }}</div>
+                  </div>
+                </div>
+
+                <!-- 左下：实时心率卡片 -->
+                <div class="card heart-card">
+                  <div class="card-head">
+                    <span class="card-icon">❤️</span>
+                    <h3>实时心率</h3>
+                  </div>
+                  <div class="data-content">
+                    <span class="num">{{ heartSleepRate }}</span>
+                    <span class="unit">次/分</span>
+                  </div>
+                </div>
+
+                <!-- 右下：当日睡眠时长汇总卡片 -->
+                <div class="card sleep-time-card">
+                  <div class="card-head">
+                    <span class="card-icon">⏰</span>
+                    <h3>当日睡眠时长汇总</h3>
+                  </div>
+                  <div class="time-content">
+                    <div class="time-row">深睡时长：<span>{{ deepSleepTimer }} h</span></div>
+                    <div class="time-row">浅睡时长：<span>{{ lightSleepTimer }} h</span></div>
+                    <div class="time-row">睡眠总时长：<span>{{ totalSleepTimer }} h</span></div>
+                    <div class="time-row">翻身次数：<span>{{ totalMoveCount }} 次</span></div>
+                    <div class="score-row">睡眠质量评分：<span class="score" :class="sleepScoreClass">{{ sleepScore }} 分</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ========== 标签2：历史记录页面（对应sleep_record数据库表） ========== -->
+            <div v-if="sleepTab === 'history'" class="sleep-history-container">
+              <div class="table-box">
+                <table class="history-table">
+                  <thead>
+                    <tr>
+                      <th>睡眠开始时间</th>
+                      <th>睡眠结束时间</th>
+                      <th>深睡时长(h)</th>
+                      <th>浅睡时长(h)</th>
+                      <th>睡眠总分</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- 后续循环后端返回sleep_record数据 -->
+                    <tr v-for="(item,idx) in sleepHistoryList" :key="idx">
+                      <td>{{ item.sleep_start_time }}</td>
+                      <td>{{ item.sleep_end_time }}</td>
+                      <td>{{ item.deep_sleep_hour }}</td>
+                      <td>{{ item.light_sleep_hour }}</td>
+                      <td>{{ item.sleep_score }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <!-- 分页区域 -->
+                 <!-- 分页区域（绑定方法） -->
+                <div class="page-box">
+                  <button 
+                    @click="changeSleepPage(sleepCurrentPage - 1)" 
+                    :disabled="sleepCurrentPage <= 1"
+                  >
+                    上一页
+                  </button>
+                  <span>第{{ sleepCurrentPage }}页 / 共{{ sleepTotalPage }}页</span>
+                  <button 
+                    @click="changeSleepPage(sleepCurrentPage + 1)" 
+                    :disabled="sleepCurrentPage >= sleepTotalPage"
+                  >
+                    下一页
+                  </button>
+                  <!-- 新增导出Excel按钮 -->
+                  <button class="btn-export" @click="exportSleepExcel">导出Excel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+
+      <!-- 卡片放置上 -->
+
+
+
+    </main>
     <!-- 修改密码弹窗 -->
     <div class="modal-mask" v-if="showPwdModal" @click.self="closePwdModal">
       <div class="modal-box pwd-modal">
@@ -723,13 +1240,13 @@
     </div>
   </div>
 
+
   <script>
     const { createApp } = Vue
     createApp({
       data() {
         return {
-          baseUrl: 'http://10.34.54.218:5001',// 业务数据服务
-          simulateUrl: 'http://10.34.54.218:5000',  // 模拟数据服务
+          baseUrl: `http://${window.AppConfig.serverIp}:${window.AppConfig.serverPort}`,
           token: '',
           page: 'health',
           heartRate: 80,
@@ -744,6 +1261,7 @@
             diastolic: { min: 60, max: 90 },
             temp: { min: 36.0, max: 37.5 }
           },
+          // 1. 移除硬编码的defaultThreshold，改为从接口获取
           messages: [],
           adviceClass: "",
           showModal: false,
@@ -755,7 +1273,11 @@
             oxygen: [],
             systolic: [],
             diastolic: [],
-            temp: []
+            temp: [],
+            // 新增：图表数据源
+            steps: [],
+            distance: [],
+            calories: []
           },
           dataTimer: null,
 
@@ -766,159 +1288,705 @@
             newPwd: '',
             confirmPwd: ''
           },
-
           // 新增：历史数据视图切换相关变量
-          viewMode: 'chart', // 'chart' | 'table'
+          viewMode: 'chart', //
           historyTableData: [],
           tablePage: 1,
           tablePageSize: 10,
           totalRecords: 0,
-          totalPages: 1
+          totalPages: 1,
+
+          //===6.7后 新增功能start ====
+          historyList: [],
+          // 步行计数
+          stepCount: 0, // 今日步数
+          distance: 0,   // 行动距离（公里）
+          calorie: 0,    // 消耗卡路里（千卡）
+          stepLength: 0.75, // 单步距离（米/步）
+          caloriePerKm: 60, // 每公里消耗卡路里（千卡/公里）
+          // ========== 新增路线图变量 ==========
+          routeChartInstance: null,  // 路线图echarts实例
+          routePoints: [],           // 存储所有x、y坐标点数组
+          // 原有数据保持不变，新增以下变量
+          routeZoom: 0.1, // 轨迹缩放比例，默认0.1倍
+          viewModeType: 'fixed', // 视角模式：free(自由)/fixed(固定当前位置)
+          routeChartOption: null, // 存储轨迹图配置，方便动态修改
+
+
+
+          userName: '', // 当前登录用户名
+
+          //==6.7后 新增功能end =====
+
+          // 睡眠标签切换
+          sleepTab: "real",
+          // 实时睡眠状态占位数据
+          sleepStageText: "",
+          sleepStageClass: "text-warning",
+          sleepStageDesc: "",
+          bodyMovements: 0,
+          bodyMovementsText: '',
+          sleepScore: 78,
+          heartSleepRate: 80,
+          sleepScoreClass: "text-normal",
+          // 睡眠历史表格占位（匹配sleep_record数据库字段）
+          sleepHistoryList: [], // 睡眠历史数据列表
+          // 睡眠计时相关
+          sleepStartTime: null, // 睡眠开始时间
+          deepSleepTimer: 0, // 深睡累计时长（小时）
+          lightSleepTimer: 0, // 浅睡累计时长（小时）
+          totalSleepTimer: 0, //总睡眠时长（小时）
+          isSleeping: false, // 是否处于睡眠状态
+          // 新增：睡眠定时句柄，每秒计时
+          sleepTimerHandle: null,
+          // 新增：本次周期翻身总次数（用于评分）
+          totalMoveCount: 0,
+          // 分页配套变量
+          sleepPage: 1,
+          sleepPageSize: 10,
+          sleepTotal: 0,
+          sleepTotalPage: 0,
+          sleepCurrentPage: 0,
         }
       },
       async mounted() {
         this.token = localStorage.getItem('health_token')
+        // ========= 新增读取username =========
+        this.userName = localStorage.getItem('username') || "游客用户"
         if (!this.token) {
           alert('请先登录！')
           window.location.href = 'login.html'
           return
         }
-
-        // 加载用户自定义阈值（从5001业务服务）
+         // 【关键修改】优先加载睡眠历史，添加错误处理
+        try {
+          await this.loadSleepHistory() // 页面一打开就加载睡眠历史
+          console.log("✅ 睡眠历史数据已初始化加载")
+        } catch (err) {
+          console.error("加载睡眠历史失败：", err)
+          // 可选：不阻塞其他功能，仅提示
+          // alert("睡眠历史加载失败，不影响其他功能使用")
+        }
+        // 2. 加载用户自定义阈值
         await this.loadThresholds()
 
         try {
-          // 优先从模拟服务加载最新数据（新增逻辑）
-          await this.loadLatestMockData();
-          // 同时拉取历史数据（从5001业务服务）
-          await this.loadLatestDataFromDB();
+          await this.loadLatestData()
         } catch (err) {
-          console.warn("数据加载失败：", err)
+          console.warn("健康数据加载失败，不影响阈值设置：", err)
         }
 
         this.initTimeAxis()
         this.loadHistoryData()
 
-        // 定时拉取模拟数据 + 提交到数据库（核心修改）
-        this.dataTimer = setInterval(async () => {
-          await this.fetchMockDataAndSubmit();
+        this.dataTimer = setInterval(() => {
+          this.fetchDataFromBackend()
         }, 3000)
+
+
+        //===6.7后 新增功能start ====
+        // ========== 新增：监听页面切换，进入步行页初始化路线图 ==========
+        this.$watch('page', (newPage) => {
+          if(newPage === 'walking'){
+            this.$nextTick(()=>{
+              this.initRouteChart()
+            })
+          }
+        })
+        // 补全日期格式化方法（兼容IE）
+        Date.prototype.format = function (fmt) {
+          const o = {
+            'M+': this.getMonth() + 1,
+            'd+': this.getDate(),
+            'H+': this.getHours(),
+            'm+': this.getMinutes(),
+            's+': this.getSeconds(),
+            'q+': Math.floor((this.getMonth() + 3) / 3),
+            'S': this.getMilliseconds()
+          };
+          if (/(y+)/.test(fmt)) {
+            fmt = fmt.replace(RegExp.$1, (this.getFullYear() + '').substr(4 - RegExp.$1.length));
+          }
+          for (const k in o) {
+            if (new RegExp('(' + k + ')').test(fmt)) {
+              fmt = fmt.replace(RegExp.$1, (RegExp.$1.length === 1) ? (o[k]) : (('00' + o[k]).substr(('' + o[k]).length)));
+            }
+          }
+          return fmt;
+        };
+
+
+      //==6.7后 新增功能end =====
+
+
+
+
+
       },
       unmounted() {
         if (this.dataTimer) clearInterval(this.dataTimer)
         if (this.chartInstance) this.chartInstance.dispose()
       },
       methods: {
+        // 模拟程序数据入口
+        //数据获取
+        async loadLatestData() {
+        try {
+          // 优先请求模拟服务的步行/健康数据（兼容原有接口）
+          let res = null
+          try {
+            // 先尝试请求模拟服务的mock接口（simulate_server.py）
+            res = await axios.get(`http://${window.AppConfig.serverIp}:5001/mock/latest-health-data`)
+          } catch (e) {
+            // 兼容原有业务接口
+            res = await axios.get(`${this.baseUrl}/latest-health-data`, {
+              headers: this.getHeaders()
+            })
+          }
+          
+          const resData = res.data
+          if (resData.status === 'success' && resData.data) {
+            const data = resData.data
+            // 原有健康数据绑定
+            this.heartRate = data.heart_rate //
+            this.oxygen = data.oxygen
+            this.bloodPressure.systolic = data.systolic
+            this.bloodPressure.diastolic = data.diastolic
+            this.temp = data.temp
+            this.bodyMovements = data.body_movements//睡眠状态（身体移动状态）2-清醒 1-浅睡 0-深睡
+            this.heartSleepRate = data.heart_rate 
+            this.totalMoveCount = data.totalMoveCount
+            //传参给睡眠监测函数
+            this.handleSleepStatus(this.bodyMovements)
+            // ========== 新增：读取后端x、y坐标存入轨迹数组 ==========
+            if(data.x !== undefined && data.y !== undefined){
+              this.routePoints.push([data.x, data.y])
+              // 限制最多保存50个轨迹点，避免图表卡顿
+              if(this.routePoints.length > 50){
+                this.routePoints.shift()
+              }
+              // 刷新路线图
+              this.updateRouteChart()
+            }
+
+
+
+
+            // ========== 新增：步行数据绑定 + 计算 ==========
+            if (data.step_count !== undefined) {
+              // 1. 更新步数
+              this.stepCount = data.step_count
+              // 2. 计算行动距离（米 → 公里：÷1000）
+              this.distance = (this.stepCount * this.stepLength / 1000).toFixed(2)
+              // 3. 计算卡路里（距离(公里) × 每公里消耗）
+              this.calorie = (this.distance * this.caloriePerKm).toFixed(1)
+            }
+          }
+        } catch (err) {
+          console.error("健康数据接口报错：", err)
+        }
+      },
+
+      //===6.7后 新增功能start ====
+      //睡眠123
+      // 处理睡眠状态（核心逻辑）
+      // 示例：完善 handleSleepStatus 函数
+      async handleSleepStatus(bodyMovements) {
+        console.log('接收状态值', bodyMovements)
+        this.bodyMovements = bodyMovements
+        this.bodyMovementsText = `${bodyMovements}`
+
+        // 只更新页面展示文本，不在这里固定stage传入定时器
+        if (bodyMovements === 0) {
+          this.sleepStageText = "深睡期"
+          this.sleepStageClass = "text-normal"
+          this.sleepStageDesc = "深度睡眠，身体几乎无移动，睡眠质量佳"
+        } else if (bodyMovements === 1) {
+          this.sleepStageText = "浅睡期"
+          this.sleepStageClass = "text-warning"
+          this.sleepStageDesc = "轻度睡眠，身体少量翻动"
+        } else {
+          // 清醒：销毁定时器、停止计时
+          this.sleepStageText = "清醒"
+          this.sleepStageClass = "text-awake"
+          if (this.sleepTimerHandle) {
+            clearInterval(this.sleepTimerHandle)
+            this.sleepTimerHandle = null
+          }
+          // ========== 核心改动：只在【真的睡过】才执行保存 ==========
+          if (this.isSleeping) {
+            this.calcSleepScore()
+            await this.saveSleepRecord()
+          }
+
+          // 统一重置状态
+          this.isSleeping = false
+          this.resetSleepData()
+          return
+        }
+
+        // 只要是睡眠状态，且没开启定时器，统一创建一次定时
+        if (!this.isSleeping) {
+          this.isSleeping = true
+          this.sleepStartTime = new Date()
+          this.sleepTimerHandle = setInterval(() => {
+            // 定时器内部实时判断当前睡眠阶段，不再传固定参数
+            let nowStage
+            if (this.bodyMovements === 0) nowStage = "deep"
+            else nowStage = "light"
+            this.calcSleepTime(nowStage)
+            this.calcSleepScore()
+          }, 1000)
+        }
+      },
+      calcSleepTime(stage) {
+        if (!this.isSleeping) return
+        if (stage === "deep") {
+          this.deepSleepTimer += 1
+        } else if (stage === "light") {
+          this.lightSleepTimer += 1
+        }
+        const totalSec = this.deepSleepTimer + this.lightSleepTimer
+        this.totalSleepTimer = totalSec
+      },
+      calcSleepScore() {
+        let score = 60;
+        const totalSec = this.deepSleepTimer + this.lightSleepTimer;
+        if (totalSec <= 0) {
+          this.sleepScore = 0;
+          this.sleepScoreClass = "text-danger";
+          return;
+        }
+
+        // 加分1：总睡眠时长
+        const totalTimer = totalSec;
+        const timeBonus = Math.min(Math.floor(totalTimer) * 5, 20);
+        score += timeBonus;
+
+        // 加分2：深睡占比>30%额外加分
+        const deepRate = this.deepSleepTimer / totalSec;
+        if (deepRate >= 0.3) {
+          score += 10;
+        }
+
+        // 扣分：翻身次数
+        const moveDeduct = Math.min(Math.floor(this.totalMoveCount / 10) * 2, 20);
+        score -= moveDeduct;
+
+        // 限制分数0~100
+        this.sleepScore = Math.max(0, Math.min(100, score));
+
+        // 切换文字颜色类名
+        if (this.sleepScore >= 80) {
+          this.sleepScoreClass = "text-normal";
+        } else if (this.sleepScore >= 60) {
+          this.sleepScoreClass = "text-warning";
+        } else {
+          this.sleepScoreClass = "text-danger";
+        }
+      },
+      unmounted() {
+        if (this.dataTimer) clearInterval(this.dataTimer)
+        if (this.chartInstance) this.chartInstance.dispose()
+        // 新增：清除睡眠计时
+        if (this.sleepTimerHandle) {
+          clearInterval(this.sleepTimerHandle);
+        }
+      },
+
+      // 保存本次睡眠记录到后端数据库
+      saveSleepRecord() {
+        // 1. 提取睡眠相关数据并校验合法性
+        const start = this.sleepStartTime
+        const deepHour = this.deepSleepTimer // 本身已是小时
+        const lightHour = this.lightSleepTimer // 本身已是小时
+        const score = this.sleepScore
+        let flag = true
+
+        // 参数合法性校验
+        if (!start) flag = false // 无入睡时间
+        if (deepHour < 0) flag = false // 深睡小时数不能负
+        if (lightHour < 0) flag = false // 浅睡小时数不能负
+        if (score < 0 || score > 100) flag = false // 评分0~100
+
+        if (!flag && this.bodyMovements != 2) {
+          alert('睡眠记录保存失败：睡眠数据异常，请确认睡眠时长和评分！')
+          return
+        }
+
+        // 格式化时间
+        const formatTime = (date) => {
+          const d = new Date(date);
+          const year = d.getFullYear();
+          const month = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          const h = String(d.getHours()).padStart(2, '0');
+          const m = String(d.getMinutes()).padStart(2, '0');
+          const s = String(d.getSeconds()).padStart(2, '0');
+          return `${year}-${month}-${day} ${h}:${m}:${s}`;
+        };
+        
+        const params = {
+          sleep_start_time: formatTime(start),
+          sleep_end_time: formatTime(new Date()),
+          deep_sleep_hour: Number(deepHour.toFixed(2)), // 保留两位小数
+          light_sleep_hour: Number(lightHour.toFixed(2)), // 保留两位小数
+          sleep_score: score
+        }
+
+        console.log("提交睡眠记录数据：", params)
+        // 接口请求（统一baseUrl + getHeaders）
+        axios.post(`${this.baseUrl}/sleep/submit-record`, params, {
+          headers: this.getHeaders()
+        })
+        .then(async (res) => {
+          const resData = res.data
+          console.log("睡眠存储接口返回：", resData)
+          if (resData.status === 'success') {
+            // 保存完成刷新睡眠历史表格
+            await this.loadSleepHistory()
+            // 可选：清空当前睡眠数据
+            this.deepSleepTimer = 0
+            this.lightSleepTimer = 0
+            this.totalSleepTimer = 0
+            this.sleepStartTime = ''
+          } else {
+            alert(resData.message)
+          }
+        })
+        .catch(err => {
+          console.error("睡眠存储接口报错：", err)
+          this.handleRequestError(err)
+        })
+      },
+      // 加载睡眠历史分页数据，数据存入 sleepHistoryList
+      async loadSleepHistory(page = 1, pageSize = 10) {
+        try {
+          const res = await axios.get(
+            `${this.baseUrl}/sleep/get-record-list?page=${page}&page_size=${pageSize}`, 
+            { headers: this.getHeaders() }
+          )
+          const resData = res.data
+          if (resData.status === 'success') {
+            this.sleepHistoryList = resData.data.list || []
+            this.sleepTotal = resData.data.total
+            this.sleepCurrentPage = resData.data.page
+            this.sleepPageSize = resData.data.page_size
+            this.sleepTotalPage = Math.ceil(this.sleepTotal / this.sleepPageSize)
+          } else {
+            console.error("睡眠历史接口返回失败：", resData.message)
+            // 可选：提示用户
+            // alert("加载睡眠历史失败：" + resData.message)
+          }
+        } catch (err) {
+          console.error("睡眠历史分页接口报错：", err)
+          this.handleRequestError(err)
+          // 抛出错误以便mounted中的try/catch捕获
+          throw err
+        }
+      },
+
+      // 分页切换
+      changeSleepPage(pageNum) {
+        if(pageNum < 1 || pageNum > this.sleepTotalPage) return
+        this.loadSleepHistory(pageNum, 10)
+      },
+
+
+
+      // 重置单次睡眠所有计时数据
+      resetSleepData() {
+        if (this.sleepTimerHandle) {
+          clearInterval(this.sleepTimerHandle);
+          this.sleepTimerHandle = null
+        }
+        this.isSleeping = false
+        this.sleepStartTime = null
+        this.deepSleepTimer = 0
+        this.lightSleepTimer = 0
+        this.deepSleepHour = 0
+        this.lightSleepHour = 0
+        this.totalSleepHour = 0
+        this.totalMoveCount = 0
+        this.sleepScore = 0
+      },
+
+
+
+
+
+      // 导出全部历史健康数据为Excel
+      exportHistoryExcel() {
+        // 先判断是否加载到历史数据
+        if (!this.historyList || this.historyList.length === 0) {
+          alert("暂无历史数据，无法导出");
+          return;
+        }
+        // 1. 定义Excel表头
+        const tableHeader = [
+          "记录时间", "心率(次/分)", "血氧(%)", "收缩压(mmHg)",
+          "舒张压(mmHg)", "体温(℃)", "步数", "距离(km)", "卡路里(kcal)"
+        ];
+        // 2. 整理导出数据行
+        const exportRows = this.historyList.map(item => [
+          item.create_time || "--",
+          item.heart_rate || 0,
+          item.oxygen || 0,
+          item.systolic || 0,
+          item.diastolic || 0,
+          item.temp || 0,
+          item.steps || 0,
+          item.distance || 0,
+          item.calories || 0
+        ]);
+        // 拼接表头+数据
+        const excelData = [tableHeader, ...exportRows];
+
+        // 3. 生成Excel文件
+        const workBook = XLSX.utils.book_new();
+        const workSheet = XLSX.utils.aoa_to_sheet(excelData);
+        XLSX.utils.book_append_sheet(workBook, workSheet, "健康历史数据");
+        // 4. 下载文件
+        XLSX.writeFile(workBook, `健康监测历史数据_${new Date().format("yyyyMMdd_HHmmss")}.xlsx`);
+      },
+
+
+      exportSleepExcel() {
+        // 1. 数据有效性检查
+        if (!this.sleepHistoryList || this.sleepHistoryList.length === 0) {
+          alert("暂无睡眠历史数据，无法导出！");
+          return;
+        }
+        
+        try {
+          // 2. 定义正确表头
+          const header = ["睡眠开始时间", "睡眠结束时间", "深睡时长(h)", "浅睡时长(h)", "睡眠总分"];
+          // 3. 组装表格数据（使用正确字段名）
+          const tableData = [header];
+          this.sleepHistoryList.forEach(item => {
+            const row = [
+              item.sleep_start_time || '--',  // 正确字段名
+              item.sleep_end_time || '--',    // 正确字段名
+              item.deep_sleep_hour || 0,      // 正确字段名
+              item.light_sleep_hour || 0,     // 正确字段名
+              item.sleep_score || 0           // 正确字段名
+            ];
+            tableData.push(row);
+          });
+          // 4. 生成工作表&导出文件
+          const workSheet = XLSX.utils.aoa_to_sheet(tableData);
+          const workBook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(workBook, workSheet, "睡眠历史");
+          // 5. 下载文件（添加时间戳避免覆盖）
+          const fileName = `睡眠历史记录_${new Date().format("yyyyMMdd_HHmmss")}.xlsx`;
+          XLSX.writeFile(workBook, fileName);
+          console.log("✅ 睡眠历史导出成功");
+        } catch (error) {
+          // 6. 异常捕获与提示
+          console.error("导出Excel失败：", error);
+          alert("导出失败，请检查数据或重试！");
+        }
+      },
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      // ========== 新增：初始化步行轨迹路线图 ==========
+      // 初始化轨迹图123（修改原有方法）
+      initRouteChart() {
+        const chartDom = document.getElementById('routeChart')
+        if(!chartDom) return
+        if(this.routeChartInstance) this.routeChartInstance.dispose()
+        this.routeChartInstance = echarts.init(chartDom)
+
+        // 保存基础配置到变量，方便后续修改
+        this.routeChartOption = {
+          title:{
+            text: '实时步行轨迹路线图（X-Y坐标）',
+            left: 'center',
+            textStyle:{fontSize:18}
+          },
+          tooltip:{
+            trigger: 'item',
+            formatter: '坐标点<br/>X: {b}<br/>Y: {c}'
+          },
+          legend:{
+            data: ['行走轨迹线','当前位置'],
+            top: 40
+          },
+          xAxis: {
+            name: 'X坐标',
+            type: 'value',
+            splitLine: { lineStyle: { type: 'dashed' } },
+            scale: true, // 开启自由缩放
+          },
+          yAxis: {
+            name: 'Y坐标',
+            type: 'value',
+            splitLine: { lineStyle: { type: 'dashed' } },
+            scale: true, // 开启自由缩放
+          },
+          series: [
+            {
+              name: '行走轨迹线',
+              type: 'line',
+              data: this.routePoints,
+              smooth: true,
+              lineStyle: { width:3, color:'#ff6b6b' },
+              symbol: 'none'
+            },
+            {
+              name: '当前位置',
+              type: 'scatter',
+              data: this.routePoints.slice(-1),
+              symbolSize: 12,
+              itemStyle: { color: '#1890ff' }
+            }
+          ]
+        }
+
+        this.routeChartInstance.setOption(this.routeChartOption)
+        window.addEventListener('resize',()=>{
+          if(this.routeChartInstance) this.routeChartInstance.resize()
+        })
+      },
+
+      // 新增：更新轨迹缩放比例
+      updateRouteZoom() {
+        if(!this.routeChartInstance) return
+        // 修改坐标轴的缩放比例
+        this.routeChartInstance.setOption({
+          xAxis: {
+            axisLabel: { fontSize: 12 * this.routeZoom },
+            nameTextStyle: { fontSize: 14 * this.routeZoom }
+          },
+          yAxis: {
+            axisLabel: { fontSize: 12 * this.routeZoom },
+            nameTextStyle: { fontSize: 14 * this.routeZoom }
+          },
+          series: [
+            { lineStyle: { width: 3 * this.routeZoom } }, // 轨迹线宽度随比例调整
+            { symbolSize: 12 * this.routeZoom } // 点位大小随比例调整
+          ]
+        })
+        // 如果是固定视角，重新居中
+        if(this.viewModeType === 'fixed') {
+          this.centerCurrentPosition()
+        }
+      },
+
+      // // 新增：切换视角模式
+      // switchViewMode(mode) {
+      //   this.viewModeType = mode
+      //   if(mode === 'fixed') {
+      //     // 切换到固定视角时，立即居中当前位置
+      //     this.centerCurrentPosition()
+      //     // 禁用鼠标缩放/平移
+      //     this.routeChartInstance.setOption({
+      //       xAxis: { scale: false },
+      //       yAxis: { scale: false },
+      //       tooltip: { trigger: 'item' },
+      //       dataZoom: [] // 清空数据缩放配置
+      //     })
+      //   } else {
+      //     // 切换到自由视角时，恢复鼠标操作
+      //     this.routeChartInstance.setOption({
+      //       xAxis: { scale: true },
+      //       yAxis: { scale: true },
+      //       // 开启鼠标滚轮缩放和平移
+      //       dataZoom: [
+      //         { type: 'inside', xAxisIndex: 0, yAxisIndex: 0 },
+      //         { type: 'slider', xAxisIndex: 0, yAxisIndex: 0 }
+      //       ]
+      //     })
+      //   }
+      // },
+
+
+
+
+
+
+      // 新增方法：将当前位置居中
+      centerCurrentPosition() {
+        if(!this.routeChartInstance || this.routePoints.length === 0) return;
+        const lastPoint = this.routePoints[this.routePoints.length - 1];
+        const [x, y] = lastPoint;
+        // 偏移量随缩放比例动态调整
+        const offset = 5 / this.routeZoom;
+        
+        this.routeChartInstance.setOption({
+          xAxis: {
+            min: x - offset,
+            max: x + offset,
+          },
+          yAxis: {
+            min: y - offset,
+            max: y + offset,
+          }
+        });
+
+        // 高亮当前位置
+        this.routeChartInstance.dispatchAction({
+          type: 'showTip',
+          seriesIndex: 1,
+          dataIndex: 0
+        });
+      },
+
+
+
+
+      // ========== 新增：刷新路线图坐标轨迹 ==========
+     // 修改轨迹更新方法，适配视角模式
+      updateRouteChart() {
+        if(!this.routeChartInstance) return
+        const option = {
+          series: [
+            { data: this.routePoints },
+            { data: this.routePoints.slice(-1) }
+          ]
+        }
+        this.routeChartInstance.setOption(option)
+        // 只有固定视角时才自动居中
+        if(this.viewModeType === 'fixed') {
+          this.centerCurrentPosition();
+        }
+      },
+
+
+
+
+
+
+      //==6.7后 新增功能end =====
+
+
         getHeaders() {
           return {
             'Authorization': `Bearer ${this.token}`,
             'Content-Type': 'application/json'
           }
         },
-
-        // ========== 新增：从模拟服务(5000)拉取数据 ==========
-        async loadLatestMockData() {
-          try {
-            const res = await axios.get(`${this.simulateUrl}/mock/latest-health-data`);
-            const resData = res.data;
-            if (resData.status === 'success' && resData.data) {
-              const data = resData.data;
-              this.heartRate = data.heart_rate;
-              this.oxygen = data.oxygen;
-              this.bloodPressure.systolic = data.systolic;
-              this.bloodPressure.diastolic = data.diastolic;
-              this.temp = data.temp;
-            }
-          } catch (err) {
-            console.error("模拟数据接口报错：", err);
-          }
-        },
-
-        // ========== 新增：从业务服务(5001)拉取数据库中的最新数据 ==========
-        async loadLatestDataFromDB() {
-          try {
-            const res = await axios.get(`${this.baseUrl}/latest-health-data`, {
-              headers: this.getHeaders()
-            });
-            const resData = res.data;
-            if (resData.status === 'success' && resData.data) {
-              const data = resData.data;
-              this.heartRate = data.heart_rate || this.heartRate;
-              this.oxygen = data.oxygen || this.oxygen;
-              this.bloodPressure.systolic = data.systolic || this.bloodPressure.systolic;
-              this.bloodPressure.diastolic = data.diastolic || this.bloodPressure.diastolic;
-              this.temp = data.temp || this.temp;
-            }
-          } catch (err) {
-            console.error("数据库最新数据接口报错：", err);
-          }
-        },
-
-        // ========== 核心新增：拉取模拟数据并提交到数据库 ==========
-        async fetchMockDataAndSubmit() {
-          try {
-            // 1. 从模拟服务拉取最新数据
-            const mockRes = await axios.get(`${this.simulateUrl}/mock/latest-health-data`);
-            const mockData = mockRes.data;
-            if (mockData.status !== 'success' || !mockData.data) return;
-
-            const healthData = mockData.data;
-            // 更新前端展示
-            this.heartRate = healthData.heart_rate;
-            this.oxygen = healthData.oxygen;
-            this.bloodPressure.systolic = healthData.systolic;
-            this.bloodPressure.diastolic = healthData.diastolic;
-            this.temp = healthData.temp;
-
-            // 2. 提交模拟数据到业务服务（入库）
-            // 方式1：直接调用5001的submit-health-data
-            await axios.post(`${this.baseUrl}/submit-health-data`, {
-              heart_rate: healthData.heart_rate,
-              oxygen: healthData.oxygen,
-              systolic: healthData.systolic,
-              diastolic: healthData.diastolic,
-              temp: healthData.temp
-            }, { headers: this.getHeaders() });
-
-            // 方式2（备选）：调用5000的转发接口（如果需要5000做中转）
-            // await axios.post(`${this.simulateUrl}/mock/submit-health-data`, {}, {
-            //   headers: this.getHeaders()
-            // });
-
-            // 3. 更新图表数据
-            this.updateHistoryData(healthData);
-          } catch (err) {
-            console.error("拉取模拟数据并提交失败：", err);
-            this.handleRequestError(err);
-          }
-        },
-
-        // ========== 辅助：更新图表历史数据 ==========
-        updateHistoryData(newData) {
-          // 移除最早的一条数据，保持时间轴长度
-          this.historyData.heartRate.shift();
-          this.historyData.oxygen.shift();
-          this.historyData.systolic.shift();
-          this.historyData.diastolic.shift();
-          this.historyData.temp.shift();
-
-          // 添加新数据
-          this.historyData.heartRate.push(newData.heart_rate);
-          this.historyData.oxygen.push(newData.oxygen);
-          this.historyData.systolic.push(newData.systolic);
-          this.historyData.diastolic.push(newData.diastolic);
-          this.historyData.temp.push(newData.temp);
-
-          // 更新时间轴
-          const now = new Date();
-          const hh = now.getHours().toString().padStart(2, '0');
-          const mm = now.getMinutes().toString().padStart(2, '0');
-          const ss = now.getSeconds().toString().padStart(2, '0');
-          this.timeAxis.shift();
-          this.timeAxis.push(`${hh}:${mm}:${ss}`);
-
-          this.updateChart();
-        },
+        
 
         initTimeAxis() {
           const now = new Date()
@@ -930,6 +1998,7 @@
             this.timeAxis.push(`${hh}:${mm}:${ss}`)
           }
         },
+
 
         async loadThresholds() {
           try {
@@ -952,15 +2021,16 @@
                 }
                 console.log("✅ 检测到用户自定义阈值，已加载数据库配置", this.thresholds)
               } else {
-                this.thresholds = {
-                  heart: { min: 60, max: 100 },
-                  oxygen: { min: 90, max: 100 },
-                  systolic: { min: 90, max: 140 },
-                  diastolic: { min: 60, max: 90 },
-                  temp: { min: 36.0, max: 37.5 }
-                }
-                console.log("ℹ️ 当前用户暂无自定义阈值，使用管理员配置的全局默认值", this.thresholds)
-              }
+              // 4.暂无自定义阈值，使用系统固定默认值
+              this.thresholds = {
+                heart: { min: 60, max: 100 },
+                oxygen: { min: 90, max: 100 },
+                systolic: { min: 90, max: 140 },
+                diastolic: { min: 60, max: 90 },
+                temp: { min: 36.0, max: 37.5 }
+              },
+              console.log("ℹ️ 当前用户暂无自定义阈值，使用管理员配置的全局默认值", this.thresholds)
+                            }
             } else {
               alert(resData.message || "加载阈值接口返回异常")
             }
@@ -1021,12 +2091,14 @@
           })
         },
 
+        // 5. 重写：恢复默认值（调用后端reset-threshold接口）
         async resetDefault() {
           if (!confirm('确定要恢复为管理员配置的系统默认阈值吗？当前自定义设置将被覆盖！')) {
             return;
           }
 
           try {
+            // 调用后端恢复默认值接口
             const res = await axios.post(`${this.baseUrl}/reset-threshold`, {}, {
               headers: this.getHeaders()
             })
@@ -1034,6 +2106,7 @@
             const result = res.data;
             if (result.status === 'success') {
               alert('✅ 已成功恢复为管理员配置的系统默认阈值！');
+              // 重新加载阈值（此时会加载管理员配置的默认值）
               await this.loadThresholds();
             } else {
               alert(result.message || '恢复默认值失败');
@@ -1055,6 +2128,7 @@
           })
         },
 
+        // 切换视图模式
         onViewModeChange() {
           if (this.viewMode === 'chart') {
             this.$nextTick(() => {
@@ -1066,6 +2140,7 @@
           }
         },
 
+        // 加载数据库中的历史数据
         async loadHistoryTableData() {
           try {
             const res = await axios.get(`${this.baseUrl}/health-data?page=${this.tablePage}&page_size=${this.tablePageSize}`, {
@@ -1083,6 +2158,7 @@
           }
         },
 
+        // 分页方法
         prevPage() {
           if (this.tablePage > 1) {
             this.tablePage--
@@ -1095,7 +2171,7 @@
             this.loadHistoryTableData()
           }
         },
-
+        //折线图123
         initChart() {
           const chartDom = document.getElementById('healthChart')
           if (!chartDom) return
@@ -1126,7 +2202,7 @@
                 return res
               }
             },
-            legend: { data: ['心率', '血氧', '收缩压', '舒张压', '体温'], top: 40, left: 'center' },
+            legend: { data: ['心率', '血氧', '收缩压', '舒张压', '体温', '步数', '距离', '卡路里'], top: 40, left: 'center' },
             grid: { left: '5%', right: '15%', bottom: '10%', top: '15%', containLabel: true },
             xAxis: {
               type: 'category',
@@ -1136,14 +2212,20 @@
             yAxis: [
               { type: 'value', name: '心率/血压', min: 0, max: 180, position: 'left', axisLine: { lineStyle: { color: '#1890ff' } } },
               { type: 'value', name: '血氧(%)', min: 90, max: 100, position: 'right', axisLine: { lineStyle: { color: '#52c41a' } } },
-              { type: 'value', name: '体温(℃)', min: 35, max: 38, position: 'right', offset: 60, axisLine: { lineStyle: { color: '#ff4d4f' } } }
+              { type: 'value', name: '体温(℃)', min: 35, max: 38, position: 'right', offset: 60, axisLine: { lineStyle: { color: '#ff4d4f' } } },
+              // 新增：步数专用Y轴（数值范围大，单独放置）
+              { type: 'value', name: '步数', min: 0, max: 20000, position: 'left', offset: 80, axisLine: { lineStyle: { color: '#722ed1' } } }
             ],
             series: [
               { name: '心率', data: this.historyData.heartRate, type: 'line', color: '#1890ff', smooth: true, yAxisIndex: 0 },
               { name: '血氧', data: this.historyData.oxygen, type: 'line', color: '#52c41a', smooth: true, yAxisIndex: 1 },
               { name: '收缩压', data: this.historyData.systolic, type: 'line', color: '#fa8c16', smooth: true, yAxisIndex: 0 },
               { name: '舒张压', data: this.historyData.diastolic, type: 'line', color: '#722ed1', smooth: true, yAxisIndex: 0 },
-              { name: '体温', data: this.historyData.temp, type: 'line', color: '#ff4d4f', smooth: true, yAxisIndex: 2 }
+              { name: '体温', data: this.historyData.temp, type: 'line', color: '#ff4d4f', smooth: true, yAxisIndex: 2 },
+            // 新增三条曲线
+              { name: '步数', data: this.historyData.steps, type: 'line', color: '#9254de', smooth: true, yAxisIndex: 3 },
+              { name: '距离', data: this.historyData.distance, type: 'line', color: '#36cfc9', smooth: true, yAxisIndex: 0 },
+              { name: '卡路里', data: this.historyData.calories, type: 'line', color: '#f7ba1e', smooth: true, yAxisIndex: 0 }
             ]
           }
           this.chartInstance.setOption(option)
@@ -1161,7 +2243,11 @@
               { name: '血氧', data: this.historyData.oxygen },
               { name: '收缩压', data: this.historyData.systolic },
               { name: '舒张压', data: this.historyData.diastolic },
-              { name: '体温', data: this.historyData.temp }
+              { name: '体温', data: this.historyData.temp },
+              // 新增三条曲线
+              { name: '步数', data: this.historyData.steps, type: 'line', color: '#9254de', smooth: true, yAxisIndex: 3 },
+              { name: '距离', data: this.historyData.distance, type: 'line', color: '#36cfc9', smooth: true, yAxisIndex: 0 },
+              { name: '卡路里', data: this.historyData.calories, type: 'line', color: '#f7ba1e', smooth: true, yAxisIndex: 0 }
             ]
           }
           this.chartInstance.setOption(option)
@@ -1174,12 +2260,17 @@
             const resData = res.data
             if (resData.status === 'success') {
               const list = resData.data.list || []
+              // 缓存原始列表给导出Excel使用
+              this.historyList = list
               this.historyData = {
                 heartRate: [],
                 oxygen: [],
                 systolic: [],
                 diastolic: [],
-                temp: []
+                temp: [],
+                steps: [],       
+                distance: [],    
+                calories: []     
               }
               list.forEach(item => {
                 this.historyData.heartRate.push(item.heart_rate)
@@ -1187,6 +2278,10 @@
                 this.historyData.systolic.push(item.systolic)
                 this.historyData.diastolic.push(item.diastolic)
                 this.historyData.temp.push(item.temp)
+                // 新增：读取步数、距离、卡路里到图表数据
+                this.historyData.steps.push(item.steps)
+                this.historyData.distance.push(item.distance)
+                this.historyData.calories.push(item.calories)
               })
               this.updateChart()
             }
@@ -1196,159 +2291,300 @@
           })
         },
 
-        // ========== 补充：请求错误统一处理 ==========
+
+
+
+
+
+
+
+
+        //获取废品
+        fetchDataFromBackend() {
+        this.loadLatestData() // 直接复用loadLatestData方法，同步健康+步行数据
+
+        // 保留原有时间轴更新逻辑（用于图表）
+        const now = new Date()
+        const hh = now.getHours().toString().padStart(2, '0')
+        const mm = now.getMinutes().toString().padStart(2, '0')
+        const ss = now.getSeconds().toString().padStart(2, '0')
+        this.timeAxis.push(`${hh}:${mm}:${ss}`)
+        if (this.timeAxis.length > 10) this.timeAxis.shift()
+
+        // 保留原有数据提交逻辑（可选，若不需要前端提交可删除）
+        const postData = {
+          heart_rate: this.heartRate,
+          oxygen: this.oxygen,
+          systolic: this.bloodPressure.systolic,
+          diastolic: this.bloodPressure.diastolic,
+          temp: this.temp,
+          step_count: this.stepCount, // 新增：提交步数到业务接口
+          // 新增：提交行动距离和卡路里（可选，根据后端接口设计）
+          steps: this.stepCount,
+          distance: this.distance,
+          calories: this.calorie
+        }
+
+        axios.post(`${this.baseUrl}/submit-health-data`, postData, {
+          headers: this.getHeaders()
+        }).then(res => {
+          const resData = res.data
+          if (resData.status === 'success') {
+            this.historyData.heartRate.push(this.heartRate)
+            this.historyData.oxygen.push(this.oxygen)
+            this.historyData.systolic.push(this.bloodPressure.systolic)
+            this.historyData.diastolic.push(this.bloodPressure.diastolic)
+            this.historyData.temp.push(this.temp)
+
+            Object.keys(this.historyData).forEach(key => {
+              if (this.historyData[key].length > 10) this.historyData[key].shift()
+            })
+            this.updateChart()
+          }
+        }).catch(err => {
+          console.error("提交健康数据报错：", err)
+          this.handleRequestError(err)
+        })
+      },
+
         handleRequestError(err) {
-          if (err.response?.status === 401) {
-            alert('登录已过期，请重新登录！');
-            localStorage.removeItem('health_token');
-            window.location.href = 'login.html';
+          if (err.response) {
+            const resData = err.response.data
+            if (err.response.status === 401) {
+              alert('登录已过期，请重新登录！')
+              localStorage.removeItem('health_token')
+              window.location.href = 'login.html'
+            } else {
+              alert(resData.message || '请求失败')
+            }
+          } else if (err.request) {
+            alert('连接服务器失败，请检查后端是否运行！')
           } else {
-            alert("请求失败：" + (err.response?.data?.message || err.message));
+            alert('请求异常：' + err.message)
           }
         },
 
-        // ========== 补充：未实现的方法（避免报错） ==========
-        async generateChatAdvice() {
-          // 可根据需求补充智能建议逻辑
+        generateChatAdvice() {
           this.messages.push({
             type: 'user',
-            content: '请生成我的健康建议',
+            content: '帮我根据当前的健康数据，生成一份健康建议',
             class: ''
-          });
+          })
 
-          await new Promise(resolve => setTimeout(resolve, 1200)); // 延时1.2秒，可自行调整
-
-
-
-          // 2. 构建基础数据文本
-          const baseInfo = `当前心率：${this.heartRate}次/分，血氧：${this.oxygen}%，血压：${this.bloodPressure.systolic}/${this.bloodPressure.diastolic}mmHg，体温：${this.temp}℃。\n`;
-          
-          // 3. 初始化异常提示数组
-          const abnormalTips = [];
-          
-          // 4. 按阈值判断各指标状态
-          // 心率判断
-          if (this.heartRate < this.thresholds.heart.min) {
-            abnormalTips.push(`心率偏低（低于${this.thresholds.heart.min}次/分），建议适当活动，必要时咨询医生！`);
-          } else if (this.heartRate > this.thresholds.heart.max) {
-            abnormalTips.push(`心率偏高（高于${this.thresholds.heart.max}次/分），建议立即休息，避免剧烈运动！`);
-          }
-          
-          // 血氧判断
-          if (this.oxygen < this.thresholds.oxygen.min) {
-            abnormalTips.push(`血氧偏低（低于${this.thresholds.oxygen.min}%），建议保持通风，必要时吸氧并就医！`);
-          } else if (this.oxygen > this.thresholds.oxygen.max) {
-            abnormalTips.push(`血氧值异常偏高（高于${this.thresholds.oxygen.max}%），建议检查设备或咨询医生！`);
-          }
-          
-          // 收缩压判断
-          if (this.bloodPressure.systolic < this.thresholds.systolic.min) {
-            abnormalTips.push(`收缩压偏低（低于${this.thresholds.systolic.min}mmHg），建议补充水分，避免突然站立！`);
-          } else if (this.bloodPressure.systolic > this.thresholds.systolic.max) {
-            abnormalTips.push(`收缩压偏高（高于${this.thresholds.systolic.max}mmHg），建议低盐饮食，监测血压变化！`);
-          }
-          
-          // 舒张压判断
-          if (this.bloodPressure.diastolic < this.thresholds.diastolic.min) {
-            abnormalTips.push(`舒张压偏低（低于${this.thresholds.diastolic.min}mmHg），建议规律作息，加强营养！`);
-          } else if (this.bloodPressure.diastolic > this.thresholds.diastolic.max) {
-            abnormalTips.push(`舒张压偏高（高于${this.thresholds.diastolic.max}mmHg），建议避免熬夜，及时就医！`);
-          }
-          
-          // 体温判断
-          if (this.temp < this.thresholds.temp.min) {
-            abnormalTips.push(`体温偏低（低于${this.thresholds.temp.min}℃），建议注意保暖，监测体温变化！`);
-          } else if (this.temp > this.thresholds.temp.max) {
-            abnormalTips.push(`体温偏高（高于${this.thresholds.temp.max}℃），建议物理降温，必要时服用退烧药！`);
-          }
-          
-          // 5. 生成最终建议文本和样式类
-          let adviceText, adviceClass;
-          if (abnormalTips.length === 0) {
-            adviceText = baseInfo + '各项指标均在自定义阈值范围内，保持良好生活习惯！';
-            adviceClass = 'text-normal'; // 正常（绿色）
-          } else {
-            adviceText = baseInfo + abnormalTips.join('\n');
-            // 体温/血压/心率严重异常标红，其他异常标黄
-            const hasDanger = 
-              this.temp > this.thresholds.temp.max + 1 || 
-              this.bloodPressure.systolic > this.thresholds.systolic.max + 20 || 
-              this.heartRate > this.thresholds.heart.max + 30;
-            adviceClass = hasDanger ? 'text-danger' : 'text-warning'; // 危险（红）/警告（黄）
-          }
-          
-          // 6. 推送AI建议到对话列表
-          this.messages.push({
-            type: 'ai',
-            content: adviceText,
-            class: adviceClass
-          });
-
-
-
-
-
-
-
-
-          // 滚动到最新消息
-          this.$nextTick(() => {
-            const messageList = this.$refs.messageList;
-            messageList.scrollTop = messageList.scrollHeight;
-          });
+          setTimeout(() => {
+            this.generateAdvice()
+            this.messages.push({
+              type: 'ai',
+              content: this.smartAdvice,
+              class: this.adviceClass
+            })
+            this.$nextTick(() => {
+              const list = this.$refs.messageList
+              if (list) list.scrollTop = list.scrollHeight
+            })
+          }, 500)
         },
+
         refreshChat() {
-          this.messages = [];
+          this.messages = []
+          alert("对话已清空！")
         },
+//智能建议
         copyLastAdvice() {
-          const lastMsg = this.messages.find(msg => msg.type === 'ai');
-          if (!lastMsg) {
-            alert('暂无建议可复制');
-            return;
+          const lastAiMsg = this.messages.filter(m => m.type === 'ai').pop()
+          if (!lastAiMsg) {
+            alert("暂无AI建议可复制！")
+            return
           }
-          navigator.clipboard.writeText(lastMsg.content).then(() => {
-            alert('建议已复制到剪贴板');
-          });
+          const input = document.createElement("textarea")
+          input.value = lastAiMsg.content
+          document.body.appendChild(input)
+          input.select()
+          document.execCommand("Copy")
+          document.body.removeChild(input)
+          alert("建议已复制到剪贴板！")
         },
+
         closeModal() {
-          this.showModal = false;
+          this.showModal = false
         },
-        openPwdModal() {
-          this.showPwdModal = true;
-        },
-        closePwdModal() {
-          this.showPwdModal = false;
-          this.pwdForm = { oldPwd: '', newPwd: '', confirmPwd: '' };
-        },
-        async submitPwdChange() {
-          if (!this.pwdForm.oldPwd || !this.pwdForm.newPwd || !this.pwdForm.confirmPwd) {
-            alert('请填写所有密码字段');
-            return;
-          }
-          if (this.pwdForm.newPwd !== this.pwdForm.confirmPwd) {
-            alert('两次输入的新密码不一致');
-            return;
-          }
-          try {
-            const res = await axios.post(`${this.baseUrl}/update-pwd`, {
-              oldPwd: this.pwdForm.oldPwd,
-              newPwd: this.pwdForm.newPwd
-            }, { headers: this.getHeaders() });
-            if (res.data.status === 'success') {
-              alert('密码修改成功，请重新登录');
-              this.closePwdModal();
-              localStorage.removeItem('health_token');
-              window.location.href = 'login.html';
+//智能建议
+        generateAdvice() {
+          const t = this.thresholds
+          let advice = ""
+          let level = "normal"
+          let hasAbnormal = false
+          let dangerTip = ""
+
+          if (this.heartRate < t.heart.min) {
+            const diff = t.heart.min - this.heartRate
+            if (diff > 15) {
+              advice += `🔴【心率严重偏低】\n当前：${this.heartRate} 次/分\n正常范围：${t.heart.min} ~ ${t.heart.max}\n风险：心率过低易造成脑部供血不足。\n建议：立即休息，持续异常请就医。\n\n`
+              level = "danger"
+              dangerTip += "心率严重偏低，请注意身体！"
             } else {
-              alert(res.data.message);
+              advice += `🟡【心率轻微偏低】\n当前：${this.heartRate} 次/分\n建议：适当活动、补充温水。\n\n`
+              level = "warning"
             }
-          } catch (err) {
-            this.handleRequestError(err);
+            hasAbnormal = true
+          } else if (this.heartRate > t.heart.max) {
+            const diff = this.heartRate - t.heart.max
+            if (diff > 15) {
+              advice += `🔴【心率严重偏高】\n当前：${this.heartRate} 次/分\n正常范围：${t.heart.min} ~ ${t.heart.max}\n风险：心率过高易引发心慌、胸闷。\n建议：立即静坐休息，避免情绪激动，持续异常请就医。\n\n`
+              level = "danger"
+              dangerTip += "心率严重偏高，请注意身体！"
+            } else {
+              advice += `🟡【心率轻微偏高】\n当前：${this.heartRate} 次/分\n建议：放缓呼吸，适当休息，避免剧烈运动。\n\n`
+              level = "warning"
+            }
+            hasAbnormal = true
+          }
+
+          if (this.oxygen < t.oxygen.min) {
+            const diff = t.oxygen.min - this.oxygen
+            if (diff > 5) {
+              advice += `🔴【血氧严重偏低】\n当前：${this.oxygen} %\n正常范围：${t.oxygen.min} ~ ${t.oxygen.max}\n风险：血氧不足易导致缺氧性损伤。\n建议：立即吸氧，保持通风，尽快就医。\n\n`
+              level = "danger"
+              dangerTip += "血氧严重偏低，请注意身体！"
+            } else {
+              advice += `🟡【血氧轻微偏低】\n当前：${this.oxygen} %\n建议：到空气流通处深呼吸，适当休息。\n\n`
+              level = "warning"
+            }
+            hasAbnormal = true
+          } else if (this.oxygen > t.oxygen.max) {
+            advice += `🟡【血氧略高】\n当前：${this.oxygen} %\n一般无健康风险，建议保持正常呼吸即可。\n\n`
+            level = "warning"
+            hasAbnormal = true
+          }
+
+          if (this.bloodPressure.systolic < t.systolic.min || this.bloodPressure.diastolic < t.diastolic.min) {
+            advice += `🟡【血压偏低】\n当前：${this.bloodPressure.systolic}/${this.bloodPressure.diastolic} mmHg\n正常范围：收缩压${t.systolic.min}~${t.systolic.max}，舒张压${t.diastolic.min}~${t.diastolic.max}\n建议：缓慢变换姿势，补充营养，适当增加盐分摄入。\n\n`
+            level = "warning"
+            hasAbnormal = true
+          } else if (this.bloodPressure.systolic > t.systolic.max || this.bloodPressure.diastolic > t.diastolic.max) {
+            const sDiff = this.bloodPressure.systolic - t.systolic.max
+            const dDiff = this.bloodPressure.diastolic - t.diastolic.max
+            if (sDiff > 20 || dDiff > 10) {
+              advice += `🔴【血压严重偏高】\n当前：${this.bloodPressure.systolic}/${this.bloodPressure.diastolic} mmHg\n正常范围：收缩压${t.systolic.min}~${t.systolic.max}，舒张压${t.diastolic.min}~${t.diastolic.max}\n风险：易引发头晕、头痛，甚至心脑血管意外。\n建议：立即休息，避免情绪波动，及时就医。\n\n`
+              level = "danger"
+              dangerTip += "血压严重偏高，请注意身体！"
+            } else {
+              advice += `🟡【血压轻微偏高】\n当前：${this.bloodPressure.systolic}/${this.bloodPressure.diastolic} mmHg\n建议：低盐饮食，避免熬夜，适当放松心情。\n\n`
+              level = "warning"
+            }
+            hasAbnormal = true
+          }
+
+          if (this.temp < t.temp.min) {
+            advice += `🟡【体温偏低】\n当前：${this.temp} ℃\n正常范围：${t.temp.min} ~ ${t.temp.max}\n建议：注意保暖，饮用温水，适当活动提升体温。\n\n`
+            level = "warning"
+            hasAbnormal = true
+          } else if (this.temp > t.temp.max) {
+            const diff = this.temp - t.temp.max
+            if (diff > 0.5) {
+              advice += `🔴【体温过高】\n当前：${this.temp} ℃\n正常范围：${t.temp.min} ~ ${t.temp.max}\n风险：可能存在感染或炎症。\n建议：物理降温，多喝水，持续发热请就医。\n\n`
+              level = "danger"
+              dangerTip += "体温过高，请注意身体！"
+            } else {
+              advice += `🟡【体温轻微偏高】\n当前：${this.temp} ℃\n建议：多喝水，减少衣物，密切监测体温变化。\n\n`
+              level = "warning"
+            }
+            hasAbnormal = true
+          }
+
+          if (!hasAbnormal) {
+            advice = `🟢【健康状态良好】\n当前各项健康指标均在正常范围内：\n• 心率：${this.heartRate} 次/分\n• 血氧：${this.oxygen} %\n• 血压：${this.bloodPressure.systolic}/${this.bloodPressure.diastolic} mmHg\n• 体温：${this.temp} ℃\n\n建议：保持规律作息、均衡饮食和适度运动，继续维持良好的生活习惯。`
+            level = "normal"
+          }
+
+          this.smartAdvice = advice
+          this.adviceClass = `text-${level}`
+
+          if (level === "danger") {
+            this.modalText = dangerTip || "您的多项健康指标异常，存在健康风险，请及时关注！"
+            this.showModal = true
           }
         },
+
+        // 修改密码相关方法
+        openPwdModal() {
+          this.showPwdModal = true
+          // 重置表单
+          this.pwdForm = {
+            oldPwd: '',
+            newPwd: '',
+            confirmPwd: ''
+          }
+        },
+
+        closePwdModal() {
+          this.showPwdModal = false
+        },
+
+        async submitPwdChange() {
+        // 表单验证（保留原有）
+        if (!this.pwdForm.oldPwd) {
+          alert('请输入原密码！')
+          return
+        }
+        if (!this.pwdForm.newPwd) {
+          alert('请输入新密码！')
+          return
+        }
+        if (this.pwdForm.newPwd.length < 4) {
+          alert('新密码长度不能少于4位！')
+          return
+        }
+        if (this.pwdForm.newPwd !== this.pwdForm.confirmPwd) {
+          alert('两次输入的新密码不一致！')
+          return
+        }
+
+        try {
+          // 1. 接口地址改为后端真实路由 /update-pwd
+          // 2. 字段改为后端要求的 oldPwd / newPwd
+          const res = await axios.post(`${this.baseUrl}/update-pwd`, {
+            oldPwd: this.pwdForm.oldPwd,
+            newPwd: this.pwdForm.newPwd
+          }, {
+            headers: this.getHeaders()
+          })
+
+          const resData = res.data
+          if (resData.status === 'success') {
+            alert('密码修改成功！请重新登录')
+            localStorage.removeItem('health_token')
+            window.location.href = 'login.html'
+          } else {
+            alert(resData.message || '密码修改失败')
+          }
+        } catch (err) {
+          console.error("修改密码报错：", err)
+          if (err.response) {
+            if (err.response.status === 401) {
+              alert('登录已过期，请重新登录！')
+              localStorage.removeItem('health_token')
+              window.location.href = 'login.html'
+            } else if (err.response.status === 400) {
+              alert(err.response.data.message || '原密码错误或参数错误')
+            } else {
+              alert('服务器错误，密码修改失败，请稍后再试')
+            }
+          } else if (err.request) {
+            alert('连接服务器失败，请检查后端服务是否正常运行')
+          } else {
+            alert('请求异常：' + err.message)
+          }
+        }
+      },
+
+        // 退出登录
         handleLogout() {
-          localStorage.removeItem('health_token');
-          window.location.href = 'login.html';
+          if (confirm('确定要退出登录吗？')) {
+            localStorage.removeItem('health_token')
+            localStorage.removeItem('username') // 清空账号缓存
+            window.location.href = 'login.html'
+          }
         }
       }
     }).mount('#app')
